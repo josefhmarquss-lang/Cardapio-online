@@ -1,6 +1,6 @@
 "use client";
 
-import { Loader2, LogOut } from "lucide-react";
+import { Loader2, LogOut, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { api } from "../api";
 import { PageHeader, Section, useToast } from "../ui";
@@ -70,7 +70,62 @@ export function AccountForm({ email, name }: { email: string; name: string }) {
         >
           <LogOut className="size-4" /> Sair do painel
         </button>
+        <DeleteAccount />
       </div>
     </div>
+  );
+}
+
+/** Exclusão da conta pelo próprio dono (LGPD). */
+function DeleteAccount() {
+  const [open, setOpen] = useState(false);
+  const [password, setPassword] = useState("");
+  const [confirm, setConfirm] = useState("");
+  const [busy, setBusy] = useState(false);
+  const toast = useToast();
+
+  async function remove(e: React.FormEvent) {
+    e.preventDefault();
+    if (confirm !== "EXCLUIR") return toast("error", "Digite EXCLUIR para confirmar.");
+    setBusy(true);
+    try {
+      const data = (await api("/api/admin/account", "DELETE", { password, confirm })) as { redirect?: string };
+      window.location.href = data?.redirect || "/";
+    } catch (err) {
+      toast("error", err instanceof Error ? err.message : "Erro.");
+      setBusy(false);
+    }
+  }
+
+  return (
+    <Section
+      title="Excluir conta"
+      description="Apaga de vez a loja, o cardápio, os pedidos, as fotos e o seu acesso, e cancela a assinatura. Não dá para desfazer."
+    >
+      {!open ? (
+        <button type="button" className="btn-outline text-red-700" onClick={() => setOpen(true)}>
+          <Trash2 className="size-4" /> Quero excluir minha conta
+        </button>
+      ) : (
+        <form onSubmit={remove} className="space-y-4">
+          <div>
+            <label className="label" htmlFor="del-pass">Sua senha</label>
+            <input id="del-pass" type="password" className="field" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} />
+          </div>
+          <div>
+            <label className="label" htmlFor="del-confirm">Digite EXCLUIR para confirmar</label>
+            <input id="del-confirm" className="field" required value={confirm} onChange={(e) => setConfirm(e.target.value.toUpperCase())} />
+          </div>
+          <div className="flex flex-wrap gap-3">
+            <button className="btn-danger" disabled={busy || confirm !== "EXCLUIR"}>
+              {busy && <Loader2 className="size-4 animate-spin" />} Excluir definitivamente
+            </button>
+            <button type="button" className="btn-ghost" onClick={() => setOpen(false)}>
+              Cancelar
+            </button>
+          </div>
+        </form>
+      )}
+    </Section>
   );
 }

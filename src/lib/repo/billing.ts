@@ -262,11 +262,11 @@ export async function handleAsaasEvent(body: { event?: string; payment?: { subsc
  * Exclui de vez uma loja desativada e tudo dela (conta do dono, produtos, pedidos,
  * imagens e assinatura). Cancela a assinatura no Asaas, se ainda houver.
  */
-export async function deleteStorePermanently(storeId: number) {
+export async function deleteStorePermanently(storeId: number, opts: { force?: boolean } = {}) {
   const d = db();
   const row = d.prepare("SELECT is_active FROM stores WHERE id = ?").get(storeId) as { is_active: number } | undefined;
   if (!row) throw new HttpError(404, "Loja não encontrada.");
-  if (row.is_active) throw new HttpError(409, "Desative a loja antes de excluir.");
+  if (row.is_active && !opts.force) throw new HttpError(409, "Desative a loja antes de excluir.");
   const b = getBilling(storeId);
   if (b.mode === "asaas" && b.asaas_subscription_id && !b.canceled_at && asaasConfigured()) {
     await asaas.deleteSubscription(b.asaas_subscription_id).catch((e) => console.error("[excluir loja] cancelar assinatura", e));

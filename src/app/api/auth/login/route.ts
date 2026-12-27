@@ -10,7 +10,10 @@ export const POST = route(async (req) => {
   rateLimit(`login:ip:${ip}`, 30, 15 * 60_000);
   rateLimit(`login:email:${email.toLowerCase()}`, 8, 15 * 60_000);
   const user = await verifyCredentials(email, password);
-  if (!user) throw new HttpError(401, "E-mail ou senha incorretos.");
+  if (!user) {
+    console.warn(`[seguranca] login falhou: ${email.toLowerCase()} ip=${ip}`);
+    throw new HttpError(401, "E-mail ou senha incorretos.");
+  }
   resetRateLimit(`login:email:${email.toLowerCase()}`);
   await createSession(user.id);
   return json({ ok: true, redirect: user.role === "superadmin" ? "/super" : "/admin" });

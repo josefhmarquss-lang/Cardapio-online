@@ -404,7 +404,18 @@ function Checkout({
         {belowMin && <p className="text-amber-700">Pedido mínimo para entrega: {money(store.min_order_cents)}.</p>}
       </section>
 
-      {error && <p className="rounded-xl bg-red-50 p-3 text-sm font-medium text-red-700">{error}</p>}
+      {error && (
+        <p role="alert" className="rounded-xl bg-red-50 p-3 text-sm font-medium text-red-700">
+          {error}
+        </p>
+      )}
+
+      <p className="text-xs leading-relaxed text-stone-500">
+        Seus dados são usados apenas para {store.name} preparar e entregar este pedido.{" "}
+        <a href="/privacidade" target="_blank" className="underline">
+          Política de Privacidade
+        </a>
+      </p>
 
       <div className="sticky bottom-0 -mx-5 bg-white px-5 pb-[max(1rem,env(safe-area-inset-bottom))] pt-2">
         <button disabled={sending} className="flex w-full items-center justify-between rounded-xl bg-brand px-5 py-4 font-bold text-brand-fg shadow-lg shadow-black/10 disabled:opacity-60">

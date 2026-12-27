@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { SignupForm } from "@/components/SignupForm";
+import { SiteFooter } from "@/components/legal/SiteFooter";
 import { asaasConfigured, asaasProduction } from "@/lib/asaas";
 import { BRAND } from "@/lib/brand";
 import { whatsappNumber } from "@/lib/format";
@@ -51,6 +52,7 @@ export default async function SignupPage(props: PageProps<"/assinar">) {
           </div>
         )}
       </main>
+      <SiteFooter />
     </div>
   );
 }

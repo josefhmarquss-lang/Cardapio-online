@@ -41,7 +41,11 @@ export function route<C>(fn: Handler<C>): Handler<C> {
       assertSameOrigin(req);
       return await fn(req, ctx);
     } catch (e) {
-      if (e instanceof HttpError) return json({ error: e.message }, { status: e.status });
+      if (e instanceof HttpError) {
+        if (e.status === 403 || e.status === 429)
+          console.warn(`[seguranca] ${e.status} ${req.method} ${req.nextUrl.pathname} ip=${clientIp(req)} — ${e.message}`);
+        return json({ error: e.message }, { status: e.status });
+      }
       if (e instanceof ZodError) {
         const first = e.issues[0];
         const where = first?.path?.length ? `${first.path.join(".")}: ` : "";

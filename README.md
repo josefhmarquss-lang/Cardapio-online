@@ -170,6 +170,30 @@ isso não está incluído.
   usuário não é aceito. Uma loja não consegue usar imagens de outra.
 - Validação de todos os dados de entrada com Zod.
 - Nenhuma credencial vai para o navegador: não há chaves de API no código do cliente.
+- **Cabeçalhos de segurança**: CSP (só recursos do próprio site), HSTS, `X-Frame-Options`,
+  `nosniff`, `Referrer-Policy`, `Permissions-Policy`; `/admin` e `/super` sem cache e fora
+  do Google (`robots.txt` + `X-Robots-Tag`).
+- **Monitoramento**: logins que falham, acessos negados (403) e bloqueios por excesso
+  de tentativas (429) aparecem nos logs com o prefixo `[seguranca]`.
+- **Cópias de segurança automáticas**: todo dia o banco é copiado para
+  `BACKUP_DIR` (padrão: pasta `backups` ao lado do banco, no Volume), guardando as
+  últimas `BACKUP_KEEP` (padrão 3). Se faltar espaço no disco, a cópia é pulada e o
+  log avisa. Elas ficam no mesmo Volume: para se proteger da perda do Volume, baixe uma
+  cópia de vez em quando.
+
+## LGPD e documentos legais
+
+- Páginas `/termos`, `/privacidade` e `/reembolso`, com links no rodapé, no login e no cadastro.
+- O cadastro exige aceitar os documentos; o aceite fica registrado (tabela `consents`, com data, versão e IP).
+- O checkout do cardápio avisa para que os dados do cliente são usados.
+- Aviso de cookies (o sistema só usa cookies essenciais, sem rastreamento).
+- Pedidos com mais de `ORDER_RETENTION_DAYS` dias (padrão 180) têm nome, telefone e
+  endereço do cliente apagados automaticamente; totais e itens continuam.
+- O dono pode excluir a própria conta e todos os dados em **Painel → Minha conta**
+  (pede a senha e a palavra EXCLUIR; cancela a assinatura no Asaas).
+- Dados da empresa nos documentos e no rodapé: `NEXT_PUBLIC_COMPANY_NAME`,
+  `NEXT_PUBLIC_COMPANY_DOCUMENT` (CNPJ), `NEXT_PUBLIC_CONTACT_EMAIL`,
+  `NEXT_PUBLIC_COMPANY_CITY`. Como são `NEXT_PUBLIC_`, faça um novo deploy depois de mudar.
 
 ## Publicação (deploy)
 

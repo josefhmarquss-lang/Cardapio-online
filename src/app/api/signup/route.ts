@@ -7,6 +7,7 @@ import { PLAN_IDS, type PlanId } from "@/lib/plans";
 import { signupStore } from "@/lib/repo/billing";
 import { passwordSchema } from "@/lib/validation";
 import { db } from "@/lib/db";
+import { LEGAL_VERSION } from "@/lib/legal";
 
 const schema = z.object({
   plan: z.enum(PLAN_IDS as [PlanId, ...PlanId[]]),
@@ -20,12 +21,13 @@ const schema = z.object({
   cpf_cnpj: z.string().trim().refine(isValidCpfCnpj, "CPF ou CNPJ inválido"),
   email: z.string().trim().email("e-mail inválido").max(160),
   password: passwordSchema,
+  accept_terms: z.literal(true, "é preciso aceitar os Termos de Uso e a Política de Privacidade"),
 });
 
 /** Cadastro automático: cria a assinatura no Asaas, a loja e já entra no painel. */
 export const POST = route(async (req) => {
   rateLimit(`signup:${clientIp(req)}`, 5, 60 * 60_000);
-  const input = schema.parse(await readJson(req));
+  const { accept_terms: _accepted, ...input } = schema.parse(await readJson(req));
   const { storeId } = await signupStore({
     ...input,
     cpf_cnpj: onlyDigits(input.cpf_cnpj),
@@ -33,6 +35,9 @@ export const POST = route(async (req) => {
     whatsapp: onlyDigits(input.whatsapp).replace(/^55(?=\d{10,11}$)/, ""),
   });
   const owner = db().prepare("SELECT id FROM users WHERE store_id = ? AND role = 'owner'").get(storeId) as { id: number };
+  db()
+    .prepare("INSERT INTO consents (user_id, document, version, ip) VALUES (?, 'termos+privacidade', ?, ?)")
+    .run(owner.id, LEGAL_VERSION, clientIp(req));
   await createSession(owner.id);
   return json({ ok: true, redirect: "/admin?bemvindo=1" }, { status: 201 });
 });

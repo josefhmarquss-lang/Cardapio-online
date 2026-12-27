@@ -163,4 +163,15 @@ CREATE TABLE IF NOT EXISTS store_billing (
   updated_at            TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
 );
 CREATE INDEX IF NOT EXISTS idx_billing_subscription ON store_billing(asaas_subscription_id);
+
+-- Registro de aceite dos Termos de Uso e da Política de Privacidade (LGPD: prova do consentimento).
+CREATE TABLE IF NOT EXISTS consents (
+  id          INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id     INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  document    TEXT NOT NULL,
+  version     TEXT NOT NULL,
+  ip          TEXT NOT NULL DEFAULT '',
+  accepted_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
+);
+CREATE INDEX IF NOT EXISTS idx_consents_user ON consents(user_id);
 `;

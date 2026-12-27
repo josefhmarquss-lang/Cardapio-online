@@ -36,6 +36,10 @@ export default async function LoginPage() {
           <h1 className="text-3xl font-extrabold tracking-tight">Entrar no painel</h1>
           <p className="mt-2 text-sm text-stone-500">Use o e-mail e a senha que você recebeu ao contratar o serviço.</p>
           <LoginForm />
+          <p className="mt-10 text-center text-xs text-stone-500">
+            <a href="/termos" className="hover:underline">Termos de Uso</a> ·{" "}
+            <a href="/privacidade" className="hover:underline">Privacidade</a>
+          </p>
         </div>
       </div>
     </div>

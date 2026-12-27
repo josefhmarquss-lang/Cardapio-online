@@ -44,6 +44,11 @@ try {
   await p.locator("label:has-text('CPF ou CNPJ') + input").fill("11111111111");
   await p.locator("label:has-text('E-mail') + input").fill(email);
   await p.locator("input[autocomplete='new-password']").fill("senha12345");
+  const semAceite = await p.evaluate(() =>
+    fetch("/api/signup", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({}) }).then((r) => r.status),
+  );
+  check(semAceite === 400, "API recusa cadastro sem aceitar os termos");
+  await p.check("input[type=checkbox]");
   await p.click("button:has-text('Criar meu cardápio')");
   check((await p.getByText("Confira o CPF ou CNPJ").count()) > 0, "CPF inválido é recusado");
   await p.locator("label:has-text('CPF ou CNPJ') + input").fill("52998224725");
@@ -149,6 +154,24 @@ try {
   check(fake.state.subscriptions.find((s) => s.id === newSub.id).deleted, "passar para manual cancela a assinatura no Asaas");
   check((await sp.locator("li", { hasText: slug }).getByText("Cobrança manual").count()) > 0, "loja aparece como 'Cobrança manual'");
   await sp.screenshot({ path: "/tmp/billing-4-super.png" });
+
+  // ---------- LGPD: aceite registrado e exclusão da conta pelo dono ----------
+  const ownerRow = db.prepare("SELECT u.id, u.store_id FROM users u JOIN stores s ON s.id = u.store_id WHERE s.slug = ?").get(slug);
+  const consent = db.prepare("SELECT * FROM consents WHERE user_id = ?").get(ownerRow.id);
+  check(!!consent && consent.document === "termos+privacidade", "aceite dos termos registrado no banco");
+  await p.goto(BASE + "/admin/conta", { waitUntil: "networkidle" });
+  await p.click("button:has-text('Quero excluir minha conta')");
+  await p.fill("#del-pass", "senha-errada");
+  await p.fill("#del-confirm", "excluir");
+  await p.click("button:has-text('Excluir definitivamente')");
+  await p.waitForSelector("text=Senha incorreta");
+  check(!!db.prepare("SELECT 1 FROM stores WHERE id = ?").get(ownerRow.store_id), "senha errada não exclui a conta");
+  await p.fill("#del-pass", "senha12345");
+  await p.click("button:has-text('Excluir definitivamente')");
+  await p.waitForURL(BASE + "/", { timeout: 15000 });
+  check(!db.prepare("SELECT 1 FROM stores WHERE id = ?").get(ownerRow.store_id), "dono excluiu a própria conta e a loja sumiu do banco");
+  check(!db.prepare("SELECT 1 FROM users WHERE id = ?").get(ownerRow.id), "usuário e aceite apagados junto");
+  check((await fetch(`${BASE}/${slug}`)).status === 404, "cardápio excluído responde 404");
 
   // ---------- lojas antigas não são afetadas ----------
   const demo = await (await fetch(`${BASE}/brasa-e-massa`)).text();

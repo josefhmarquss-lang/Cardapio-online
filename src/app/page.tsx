@@ -8,9 +8,9 @@ import {
   MessageCircle,
   Palette,
   QrCode,
-  ShieldCheck,
   Smartphone,
 } from "lucide-react";
+import { SiteFooter } from "@/components/legal/SiteFooter";
 import { asaasLive } from "@/lib/asaas";
 import { BRAND } from "@/lib/brand";
 import { TRIAL_DAYS } from "@/lib/plans";
@@ -314,11 +314,7 @@ export default function Home() {
         </div>
       </section>
 
-      <footer className="border-t border-stone-100 py-8 text-center text-sm text-stone-500">
-        <p className="flex items-center justify-center gap-1.5">
-          <ShieldCheck className="size-4" /> {BRAND.name} · Cardápio digital para restaurantes
-        </p>
-      </footer>
+      <SiteFooter />
     </div>
   );
 }

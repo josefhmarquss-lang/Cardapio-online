@@ -12,6 +12,7 @@ export function SignupForm({ initialPlan, trialDays, firstDue }: { initialPlan: 
   const [f, setF] = useState({ store_name: "", slug: "", whatsapp: "", owner_name: "", cpf_cnpj: "", email: "", password: "" });
   const [slugTouched, setSlugTouched] = useState(false);
   const [show, setShow] = useState(false);
+  const [accepted, setAccepted] = useState(false);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [origin, setOrigin] = useState("");
@@ -33,12 +34,13 @@ export function SignupForm({ initialPlan, trialDays, firstDue }: { initialPlan: 
     if (!isValidCpfCnpj(f.cpf_cnpj)) return setError("Confira o CPF ou CNPJ.");
     if (onlyDigits(f.whatsapp).length < 10) return setError("Informe o WhatsApp com DDD.");
     if (f.password.length < 8) return setError("A senha precisa ter pelo menos 8 caracteres.");
+    if (!accepted) return setError("Para continuar, aceite os Termos de Uso e a Política de Privacidade.");
     setBusy(true);
     try {
       const res = await fetch("/api/signup", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...f, plan }),
+        body: JSON.stringify({ ...f, plan, accept_terms: accepted }),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error || "Não foi possível concluir o cadastro.");
@@ -151,7 +153,31 @@ export function SignupForm({ initialPlan, trialDays, firstDue }: { initialPlan: 
               <strong>{trialDays} dias grátis.</strong> A primeira mensalidade vence em {firstDue}. Você recebe o link de pagamento por e-mail e no painel.
             </div>
           )}
-          {error && <p className="rounded-xl bg-red-50 p-3 text-sm font-medium text-red-700">{error}</p>}
+          <label className="flex items-start gap-2.5 text-sm text-stone-700">
+            <input
+              type="checkbox"
+              required
+              checked={accepted}
+              onChange={(e) => setAccepted(e.target.checked)}
+              className="mt-0.5 size-4 shrink-0 accent-orange-600"
+            />
+            <span>
+              Li e aceito os{" "}
+              <a href="/termos" target="_blank" className="font-semibold text-orange-700 underline">
+                Termos de Uso
+              </a>
+              , a{" "}
+              <a href="/privacidade" target="_blank" className="font-semibold text-orange-700 underline">
+                Política de Privacidade
+              </a>{" "}
+              e a{" "}
+              <a href="/reembolso" target="_blank" className="font-semibold text-orange-700 underline">
+                Política de Reembolso
+              </a>
+              .
+            </span>
+          </label>
+          {error && <p role="alert" className="rounded-xl bg-red-50 p-3 text-sm font-medium text-red-700">{error}</p>}
           <button className="btn-primary w-full py-3 text-[15px]" disabled={busy}>
             {busy && <Loader2 className="size-4 animate-spin" />} Criar meu cardápio
           </button>
