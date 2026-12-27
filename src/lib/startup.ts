@@ -10,3 +10,19 @@ try {
   console.error("[inicio] ERRO ao preparar o banco:", e);
   throw e;
 }
+
+// Desligamento limpo: a Railway manda SIGTERM ao trocar de versão. Fechamos o banco
+// (grava o WAL no arquivo principal) e saímos com código 0, para o deploy antigo
+// aparecer como encerrado, e não como "travou" (crashed).
+let stopping = false;
+for (const sig of ["SIGTERM", "SIGINT"] as const) {
+  process.once(sig, () => {
+    if (stopping) return;
+    stopping = true;
+    console.log(`[fim] ${sig} recebido — encerrando`);
+    try {
+      globalThis.__cardapioDb?.close();
+    } catch {}
+    process.exit(0);
+  });
+}
