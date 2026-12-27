@@ -16,7 +16,7 @@ export function SiteFooter() {
         {COMPANY.document ? ` · CNPJ ${COMPANY.document}` : ""}
         {COMPANY.email ? ` · ${COMPANY.email}` : ""}
       </p>
-      <p className="mt-1 text-xs text-stone-500">{BRAND.name} · Cardápio digital para restaurantes</p>
+      <p className="mt-1 text-xs text-stone-500">{BRAND.searchName} ({BRAND.siteUrl.replace(/^https?:\/\//, "")}) · {BRAND.name} · Cardápio digital para restaurantes</p>
       <CookieNotice />
     </footer>
   );

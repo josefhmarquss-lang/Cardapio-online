@@ -7,6 +7,11 @@ export const BRAND = {
   name: "Cardápio Pronto",
   short: "CP",
   slogan: "Cardápio digital com pedidos pelo WhatsApp para o seu restaurante",
+  /** Nome pelo qual as pessoas procuram no Google (igual ao domínio e ao Instagram). */
+  searchName: "Seu Cardápio Online",
+  /** Endereço oficial do site (usado no Google, links de compartilhamento e sitemap). */
+  siteUrl: (process.env.NEXT_PUBLIC_SITE_URL || "https://seucardapioonline.com").replace(/\/$/, ""),
+  instagram: "https://www.instagram.com/seucardapioonline_",
   /** WhatsApp comercial (para os botões "Quero para minha loja"). Configure em .env */
   salesWhatsapp: process.env.NEXT_PUBLIC_SALES_WHATSAPP || "",
   demoSlug: "brasa-e-massa",

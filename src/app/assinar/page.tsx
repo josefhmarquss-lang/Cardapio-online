@@ -8,7 +8,7 @@ import { whatsappNumber } from "@/lib/format";
 import { addDays, formatYmd, todayYmd } from "@/lib/billing-state";
 import { isPlanId, TRIAL_DAYS } from "@/lib/plans";
 
-export const metadata: Metadata = { title: `Criar meu cardápio — ${BRAND.name}` };
+export const metadata: Metadata = { title: `Criar meu cardápio — ${BRAND.searchName}` };
 export const dynamic = "force-dynamic";
 
 export default async function SignupPage(props: PageProps<"/assinar">) {

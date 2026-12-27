@@ -5,7 +5,7 @@ import { COMPANY, contactLine } from "@/lib/legal";
 import { PLANS, TRIAL_DAYS } from "@/lib/plans";
 import { money } from "@/lib/format";
 
-export const metadata: Metadata = { title: `Termos de Uso — ${BRAND.name}` };
+export const metadata: Metadata = { title: `Termos de Uso — ${BRAND.searchName}` };
 
 export default function Page() {
   return (

@@ -3,7 +3,7 @@ import { LegalPage } from "@/components/legal/LegalPage";
 import { BRAND } from "@/lib/brand";
 import { COMPANY, contactLine, ORDER_RETENTION_DAYS } from "@/lib/legal";
 
-export const metadata: Metadata = { title: `Política de Privacidade — ${BRAND.name}` };
+export const metadata: Metadata = { title: `Política de Privacidade — ${BRAND.searchName}` };
 
 export default function Page() {
   return (

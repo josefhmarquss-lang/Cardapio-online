@@ -7,9 +7,24 @@ const jakarta = Plus_Jakarta_Sans({ variable: "--font-jakarta", subsets: ["latin
 const fraunces = Fraunces({ variable: "--font-fraunces", subsets: ["latin"], weight: ["500", "600", "700", "800"] });
 const oswald = Oswald({ variable: "--font-oswald", subsets: ["latin"], weight: ["500", "600", "700"] });
 
+const DESCRIPTION =
+  "Seu Cardápio Online: crie o cardápio digital do seu restaurante, lanchonete ou pizzaria e receba pedidos prontos no WhatsApp, com Pix e sem comissão por pedido. Teste grátis.";
+
 export const metadata: Metadata = {
-  title: { default: `${BRAND.name} — ${BRAND.slogan}`, template: `%s` },
-  description: BRAND.slogan,
+  metadataBase: new URL(BRAND.siteUrl),
+  title: { default: `${BRAND.searchName} — Cardápio digital com pedidos pelo WhatsApp`, template: `%s` },
+  description: DESCRIPTION,
+  applicationName: BRAND.searchName,
+  keywords: ["seu cardápio online", "cardápio online", "cardápio digital", "cardápio para WhatsApp", "pedidos pelo WhatsApp", "cardápio para restaurante", "cardápio para lanchonete", "cardápio para pizzaria", "delivery sem comissão"],
+  openGraph: {
+    type: "website",
+    locale: "pt_BR",
+    siteName: BRAND.searchName,
+    title: `${BRAND.searchName} — Cardápio digital com pedidos pelo WhatsApp`,
+    description: DESCRIPTION,
+    url: "/",
+  },
+  verification: process.env.GOOGLE_SITE_VERIFICATION ? { google: process.env.GOOGLE_SITE_VERIFICATION } : undefined,
 };
 
 export const viewport: Viewport = {

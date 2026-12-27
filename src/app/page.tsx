@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import {
   ArrowRight,
   Bell,
@@ -62,6 +63,38 @@ const COMPARE: [string, string, string][] = [
 // lê a configuração de pagamentos a cada acesso
 export const dynamic = "force-dynamic";
 
+export const metadata: Metadata = { alternates: { canonical: "/" } };
+
+function jsonLd(faq: string[][]) {
+  const data = [
+    {
+      "@context": "https://schema.org",
+      "@type": "Organization",
+      name: BRAND.searchName,
+      alternateName: [BRAND.name, "seucardapioonline", "Seu Cardápio Online"],
+      url: BRAND.siteUrl,
+      sameAs: [BRAND.instagram],
+    },
+    { "@context": "https://schema.org", "@type": "WebSite", name: BRAND.searchName, alternateName: BRAND.name, url: BRAND.siteUrl, inLanguage: "pt-BR" },
+    {
+      "@context": "https://schema.org",
+      "@type": "SoftwareApplication",
+      name: BRAND.searchName,
+      applicationCategory: "BusinessApplication",
+      operatingSystem: "Web",
+      url: BRAND.siteUrl,
+      offers: Object.values(PLANS).map((p) => ({ "@type": "Offer", name: `Plano ${p.name}`, price: (p.price_cents / 100).toFixed(2), priceCurrency: "BRL" })),
+    },
+    {
+      "@context": "https://schema.org",
+      "@type": "FAQPage",
+      mainEntity: faq.map(([q, a]) => ({ "@type": "Question", name: q, acceptedAnswer: { "@type": "Answer", text: a } })),
+    },
+  ];
+  // "<" escapado para o JSON nunca fechar a tag <script>
+  return { __html: JSON.stringify(data).replace(/</g, "\\u003c") };
+}
+
 export default function Home() {
   const demo = `/${BRAND.demoSlug}`;
   const signup = asaasLive();
@@ -95,6 +128,7 @@ export default function Home() {
   return (
     <div className="bg-white pb-20 text-stone-900 md:pb-0">
       <Track page="/" demoSlug={BRAND.demoSlug} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={jsonLd(faq)} />
       {/* ---------- topo ---------- */}
       <header className="absolute inset-x-0 top-0 z-20">
         <div className="mx-auto flex max-w-6xl items-center justify-between px-5 py-5">
