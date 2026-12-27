@@ -174,4 +174,16 @@ CREATE TABLE IF NOT EXISTS consents (
   accepted_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
 );
 CREATE INDEX IF NOT EXISTS idx_consents_user ON consents(user_id);
+
+-- Pagamentos recebidos fora do Asaas (Pix direto, dinheiro), lançados pelo superadmin.
+CREATE TABLE IF NOT EXISTS manual_payments (
+  id          INTEGER PRIMARY KEY AUTOINCREMENT,
+  store_id    INTEGER REFERENCES stores(id) ON DELETE SET NULL,
+  store_name  TEXT NOT NULL,
+  value_cents INTEGER NOT NULL,
+  paid_date   TEXT NOT NULL,
+  note        TEXT NOT NULL DEFAULT '',
+  created_at  TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
+);
+CREATE INDEX IF NOT EXISTS idx_manual_payments_store ON manual_payments(store_id);
 `;

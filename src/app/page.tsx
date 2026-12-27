@@ -8,12 +8,15 @@ import {
   MessageCircle,
   Palette,
   QrCode,
+  ShieldCheck,
   Smartphone,
 } from "lucide-react";
+import { CommissionCalculator } from "@/components/landing/CommissionCalculator";
 import { SiteFooter } from "@/components/legal/SiteFooter";
 import { asaasLive } from "@/lib/asaas";
 import { BRAND } from "@/lib/brand";
-import { TRIAL_DAYS } from "@/lib/plans";
+import { PLANS, TRIAL_DAYS } from "@/lib/plans";
+import { menuImportConfigured } from "@/lib/menu-import";
 import { whatsappNumber } from "@/lib/format";
 
 const FEATURES = [
@@ -27,21 +30,32 @@ const FEATURES = [
   { icon: Smartphone, title: "Sem aplicativo", text: "Abre em qualquer celular pelo link. Rápido, leve e fácil para o seu cliente." },
 ];
 
-const STEPS = [
-  { n: "1", title: "Montamos seu cardápio", text: "Você recebe o acesso ao painel com o cardápio configurado com a sua marca." },
-  { n: "2", title: "Compartilhe o link", text: "Coloque na bio do Instagram, no status do WhatsApp e no Google." },
-  { n: "3", title: "Receba pedidos", text: "Os pedidos chegam organizados no painel e no seu WhatsApp. É só confirmar e preparar." },
-];
-
-const FAQ = [
-  ["Preciso instalar algum aplicativo?", "Não. O cardápio abre pelo navegador do celular ou computador, a partir do seu link."],
-  ["Vocês cobram comissão por pedido?", "Não. Você paga apenas o plano mensal, sem taxa sobre as vendas."],
+const FAQ_BASE = [
+  ["Preciso instalar algum aplicativo?", "Não. O cardápio abre pelo navegador do celular ou computador, a partir do seu link. Nem você nem o seu cliente precisam baixar nada."],
+  ["Vocês cobram comissão por pedido?", "Não. Você paga só a mensalidade do plano. Venda 10 ou 1.000 pedidos, o valor é o mesmo."],
   [
     "Como recebo os pagamentos?",
-    "Direto do cliente: Pix na sua chave, dinheiro ou cartão na entrega. O sistema não intermedia pagamentos — você confirma o recebimento no seu banco.",
+    "Direto do cliente: Pix na sua chave (com QR Code no valor exato do pedido), dinheiro ou cartão na entrega. O dinheiro não passa por nós.",
   ],
-  ["Consigo alterar preços e fotos sozinho?", "Sim. Pelo painel você altera produtos, preços, fotos, horários, taxas e cores quando quiser, e o cardápio atualiza na hora."],
-  ["Meus dados ficam separados das outras lojas?", "Sim. Cada estabelecimento tem login próprio e acesso somente aos próprios produtos, pedidos e configurações."],
+  ["E se eu não souber mexer com tecnologia?", "O painel foi feito para dono de loja, não para programador: é só preencher nome, preço e foto. Se travar em algo, fale com a gente pelo WhatsApp."],
+  ["Posso continuar no aplicativo de delivery?", "Pode. Muitas lojas usam os dois: o app para ser encontrado, e o cardápio próprio para os clientes que já conhecem a loja pedirem sem comissão."],
+  ["Preciso de CNPJ?", "Não. Dá para assinar com CPF ou CNPJ."],
+  ["Tem fidelidade? Como cancelo?", "Não tem fidelidade. Você cancela quando quiser, pelo próprio painel, e não paga mais nada."],
+  ["Consigo alterar preços e fotos sozinho?", "Sim. Você altera produtos, preços, fotos, horários, taxas e cores quando quiser, e o cardápio atualiza na hora."],
+];
+
+const PAINS = [
+  { emoji: "🎧", title: "Áudio, áudio, áudio", text: "Cliente pergunta preço, sabor e taxa por mensagem. Você perde tempo respondendo em vez de produzir." },
+  { emoji: "😵", title: "Pedido errado", text: "Item esquecido, endereço incompleto, troco errado. No fim de semana, a bagunça vira prejuízo." },
+  { emoji: "💸", title: "Comissão que come o lucro", text: "No aplicativo, uma parte de cada pedido fica com ele. Para quem já é seu cliente, isso não faz sentido." },
+];
+
+const COMPARE: [string, string, string][] = [
+  ["Comissão por pedido", "Sim, em todo pedido", "Nenhuma"],
+  ["Quanto você paga", "Uma % de cada venda", "Mensalidade fixa"],
+  ["Pagamento", "Repasse depois", "Pix direto na sua conta"],
+  ["Contato do cliente", "Fica com o app", "É seu, no seu WhatsApp"],
+  ["Sua marca", "Junto com outras lojas", "Só a sua loja, com suas cores"],
 ];
 
 // lê a configuração de pagamentos a cada acesso
@@ -50,13 +64,35 @@ export const dynamic = "force-dynamic";
 export default function Home() {
   const demo = `/${BRAND.demoSlug}`;
   const signup = asaasLive();
+  const photoImport = menuImportConfigured();
   const trialLabel = TRIAL_DAYS > 0 ? `Testar ${TRIAL_DAYS} dias grátis` : "Criar meu cardápio";
   const sales = BRAND.salesWhatsapp
     ? `https://wa.me/${whatsappNumber(BRAND.salesWhatsapp)}?text=${encodeURIComponent(`Olá! Quero um cardápio digital para minha loja.`)}`
     : "#planos";
+  const cta = signup ? "/assinar" : sales;
+  const ctaLabel = signup ? trialLabel : "Quero para minha loja";
+  const reassure = signup
+    ? [TRIAL_DAYS > 0 ? `${TRIAL_DAYS} dias grátis` : null, "não pede cartão", "cancele quando quiser"].filter(Boolean).join(" · ")
+    : "Sem fidelidade · sem comissão";
+  const steps = signup
+    ? [
+        { n: "1", title: "Crie sua conta", text: "Nome da loja, WhatsApp e pronto. Leva uns 2 minutos." },
+        photoImport
+          ? { n: "2", title: "Tire foto do cardápio", text: "A inteligência artificial lê nomes, descrições e preços e monta tudo. Você só confere e coloca as fotos." }
+          : { n: "2", title: "Monte o cardápio", text: "Cadastre produtos, preços, tamanhos e adicionais pelo painel, sem depender de ninguém." },
+        { n: "3", title: "Compartilhe e venda", text: "Coloque o link na bio do Instagram e no status do WhatsApp. Os pedidos chegam prontos." },
+      ]
+    : [
+        { n: "1", title: "Montamos seu cardápio", text: "Você recebe o acesso ao painel com o cardápio configurado com a sua marca." },
+        { n: "2", title: "Compartilhe o link", text: "Coloque na bio do Instagram, no status do WhatsApp e no Google." },
+        { n: "3", title: "Receba pedidos", text: "Os pedidos chegam organizados no painel e no seu WhatsApp. É só confirmar e preparar." },
+      ];
+  const faq = photoImport
+    ? [["Tenho que cadastrar produto por produto?", "Não precisa. Tire foto do seu cardápio de papel e o sistema monta as categorias, os produtos e os preços. Depois é só conferir e adicionar as fotos."], ...FAQ_BASE]
+    : FAQ_BASE;
 
   return (
-    <div className="bg-white text-stone-900">
+    <div className="bg-white pb-20 text-stone-900 md:pb-0">
       {/* ---------- topo ---------- */}
       <header className="absolute inset-x-0 top-0 z-20">
         <div className="mx-auto flex max-w-6xl items-center justify-between px-5 py-5">
@@ -65,8 +101,8 @@ export default function Home() {
             {BRAND.name}
           </a>
           <nav className="hidden items-center gap-8 text-sm font-medium text-stone-300 md:flex">
-            <a href="#recursos" className="hover:text-white">
-              Recursos
+            <a href="#calculadora" className="hover:text-white">
+              Faça a conta
             </a>
             <a href="#como-funciona" className="hover:text-white">
               Como funciona
@@ -75,9 +111,14 @@ export default function Home() {
               Planos
             </a>
           </nav>
-          <a href="/admin/login" className="rounded-xl bg-white/10 px-4 py-2 text-sm font-semibold text-white ring-1 ring-white/20 backdrop-blur hover:bg-white/20">
-            Entrar
-          </a>
+          <div className="flex items-center gap-2">
+            <a href="/admin/login" className="rounded-xl px-3 py-2 text-sm font-semibold text-white hover:bg-white/10">
+              Entrar
+            </a>
+            <a href={cta} className="hidden rounded-xl bg-orange-600 px-4 py-2 text-sm font-bold text-white hover:bg-orange-500 sm:inline-flex">
+              {signup ? "Testar grátis" : "Quero o meu"}
+            </a>
+          </div>
         </div>
       </header>
 
@@ -89,25 +130,26 @@ export default function Home() {
         <div className="relative mx-auto grid max-w-6xl items-center gap-12 px-5 pb-20 pt-32 lg:grid-cols-[1.1fr_1fr] lg:pb-28 lg:pt-36">
           <div>
             <span className="inline-flex items-center gap-2 rounded-full bg-orange-500/15 px-3 py-1 text-xs font-semibold text-orange-300 ring-1 ring-orange-400/30">
-              🍕 Para pizzarias, lanchonetes e restaurantes
+              🍕 Para pizzarias, hamburguerias, lanchonetes e açaí
             </span>
             <h1 className="mt-5 text-4xl font-extrabold leading-[1.05] tracking-tight sm:text-5xl lg:text-6xl">
-              Seu cardápio online, com pedidos direto no <span className="text-orange-400">WhatsApp</span>.
+              Venda pelo <span className="text-orange-400">WhatsApp</span> sem pagar comissão por pedido.
             </h1>
             <p className="mt-5 max-w-xl text-lg text-stone-300">
-              Um cardápio bonito, com a sua marca, que o cliente abre pelo celular, monta o pedido e envia pronto. E um painel simples para você
-              administrar tudo.
+              Cardápio digital com a sua marca: o cliente escolhe pelo celular, o pedido chega pronto no seu WhatsApp e o Pix cai direto na sua conta. A
+              partir de <strong className="text-white">{BRAND.plans[0].price}/mês</strong>.
             </p>
             <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-              <a href={demo} className="inline-flex items-center justify-center gap-2 rounded-2xl bg-orange-600 px-6 py-4 font-bold text-white shadow-lg shadow-orange-900/40 transition hover:bg-orange-500">
-                Ver cardápio de demonstração <ArrowRight className="size-5" />
+              <a href={cta} className="inline-flex items-center justify-center gap-2 rounded-2xl bg-orange-600 px-6 py-4 text-lg font-bold text-white shadow-lg shadow-orange-900/40 transition hover:bg-orange-500">
+                {ctaLabel} <ArrowRight className="size-5" />
               </a>
-              <a href={signup ? "/assinar" : sales} className="inline-flex items-center justify-center gap-2 rounded-2xl bg-white/10 px-6 py-4 font-bold ring-1 ring-white/25 transition hover:bg-white/20">
-                {signup ? trialLabel : "Quero para minha loja"}
+              <a href={demo} className="inline-flex items-center justify-center gap-2 rounded-2xl bg-white/10 px-6 py-4 font-bold ring-1 ring-white/25 transition hover:bg-white/20">
+                Ver um cardápio de exemplo
               </a>
             </div>
-            <ul className="mt-8 flex flex-wrap gap-x-6 gap-y-2 text-sm text-stone-300">
-              {["Sem comissão por pedido", "Sem aplicativo", "Atualização em tempo real"].map((t) => (
+            <p className="mt-3 text-sm text-stone-400">{reassure}</p>
+            <ul className="mt-7 flex flex-wrap gap-x-6 gap-y-2 text-sm text-stone-300">
+              {["Sem comissão por pedido", "Sem aplicativo para baixar", "Pix com QR Code no valor certo"].map((t) => (
                 <li key={t} className="flex items-center gap-1.5">
                   <Check className="size-4 text-emerald-400" /> {t}
                 </li>
@@ -132,6 +174,93 @@ export default function Home() {
           {["Pizzarias", "Hamburguerias", "Lanchonetes", "Açaí", "Restaurantes", "Docerias", "Marmitarias"].map((s) => (
             <span key={s}>{s}</span>
           ))}
+        </div>
+      </section>
+
+      {/* ---------- dor ---------- */}
+      <section className="mx-auto max-w-6xl px-5 py-20 lg:py-24">
+        <div className="max-w-2xl">
+          <p className="text-sm font-bold uppercase tracking-wider text-orange-600">Parece familiar?</p>
+          <h2 className="mt-2 text-3xl font-extrabold tracking-tight sm:text-4xl">Sexta à noite, o WhatsApp lotado e o pedido saindo errado.</h2>
+        </div>
+        <div className="mt-10 grid gap-5 md:grid-cols-3">
+          {PAINS.map((p) => (
+            <div key={p.title} className="rounded-3xl border border-stone-200 p-6">
+              <span className="text-3xl">{p.emoji}</span>
+              <h3 className="mt-3 text-lg font-bold">{p.title}</h3>
+              <p className="mt-1.5 text-stone-600">{p.text}</p>
+            </div>
+          ))}
+        </div>
+        <div className="mt-8 rounded-3xl bg-emerald-50 p-6 text-emerald-950 ring-1 ring-emerald-200 sm:p-8">
+          <p className="text-lg font-bold">Com o cardápio próprio, o cliente monta o pedido sozinho.</p>
+          <p className="mt-1 text-emerald-900">
+            Você recebe a mensagem pronta, com itens, adicionais, endereço, forma de pagamento e total. Sem ida e volta, sem erro, sem comissão.
+          </p>
+        </div>
+      </section>
+
+      {/* ---------- calculadora ---------- */}
+      <section id="calculadora" className="bg-stone-50">
+        <div className="mx-auto max-w-6xl px-5 py-20 lg:py-24">
+          <div className="mx-auto max-w-2xl text-center">
+            <p className="text-sm font-bold uppercase tracking-wider text-orange-600">Faça a conta</p>
+            <h2 className="mt-2 text-3xl font-extrabold tracking-tight sm:text-4xl">Quanto do seu lucro fica no aplicativo?</h2>
+            <p className="mt-3 text-stone-600">Arraste com os números da sua loja.</p>
+          </div>
+          <div className="mt-10">
+            <CommissionCalculator monthlyCents={PLANS.essencial.price_cents} ctaHref={cta} ctaLabel={ctaLabel} />
+          </div>
+        </div>
+      </section>
+
+      {photoImport && (
+        <section className="mx-auto max-w-6xl px-5 py-20 lg:py-24">
+          <div className="grid items-center gap-10 lg:grid-cols-2">
+            <div>
+              <p className="text-sm font-bold uppercase tracking-wider text-orange-600">Novo</p>
+              <h2 className="mt-2 text-3xl font-extrabold tracking-tight sm:text-4xl">Tire foto do cardápio de papel. A gente monta o digital.</h2>
+              <p className="mt-4 text-lg text-stone-600">
+                Nada de digitar produto por produto. A inteligência artificial lê nomes, descrições, preços e tamanhos da foto e monta as categorias. Você
+                confere, ajusta o que quiser e coloca as fotos dos produtos.
+              </p>
+              <a href={cta} className="mt-7 inline-flex items-center gap-2 rounded-2xl bg-stone-900 px-6 py-3.5 font-bold text-white hover:bg-stone-800">
+                {ctaLabel} <ArrowRight className="size-4" />
+              </a>
+            </div>
+            <div className="grid gap-3">
+              {[
+                ["📸", "Tire a foto", "Até 6 páginas do seu cardápio impresso."],
+                ["✨", "A IA lê tudo", "Nomes, descrições, preços e tamanhos, em segundos."],
+                ["✅", "Confira e publique", "Edite o que quiser e coloque no ar."],
+              ].map(([e, t, d]) => (
+                <div key={t} className="flex items-center gap-4 rounded-2xl border border-stone-200 p-5">
+                  <span className="grid size-12 shrink-0 place-items-center rounded-2xl bg-orange-50 text-2xl">{e}</span>
+                  <div>
+                    <p className="font-bold">{t}</p>
+                    <p className="text-sm text-stone-600">{d}</p>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
+
+      {/* ---------- como funciona ---------- */}
+      <section id="como-funciona" className={photoImport ? "bg-stone-50" : ""}>
+        <div className="mx-auto max-w-6xl px-5 py-20 lg:py-24">
+          <p className="text-sm font-bold uppercase tracking-wider text-orange-600">Como funciona</p>
+          <h2 className="mt-2 text-3xl font-extrabold tracking-tight sm:text-4xl">{signup ? "No ar hoje mesmo." : "No ar em poucos dias."}</h2>
+          <div className="mt-12 grid gap-6 md:grid-cols-3">
+            {steps.map((s) => (
+              <div key={s.n} className={`rounded-3xl p-7 ${photoImport ? "bg-white ring-1 ring-stone-200" : "bg-stone-50"}`}>
+                <span className="grid size-10 place-items-center rounded-full bg-stone-900 font-extrabold text-white">{s.n}</span>
+                <h3 className="mt-4 text-lg font-bold">{s.title}</h3>
+                <p className="mt-1.5 text-stone-600">{s.text}</p>
+              </div>
+            ))}
+          </div>
         </div>
       </section>
 
@@ -223,18 +352,33 @@ export default function Home() {
         </div>
       </section>
 
-      {/* ---------- como funciona ---------- */}
-      <section id="como-funciona" className="mx-auto max-w-6xl px-5 py-20 lg:py-28">
-        <p className="text-sm font-bold uppercase tracking-wider text-orange-600">Como funciona</p>
-        <h2 className="mt-2 text-3xl font-extrabold tracking-tight sm:text-4xl">No ar em poucos dias.</h2>
-        <div className="mt-12 grid gap-6 md:grid-cols-3">
-          {STEPS.map((s) => (
-            <div key={s.n} className="rounded-3xl bg-stone-50 p-7">
-              <span className="grid size-10 place-items-center rounded-full bg-stone-900 font-extrabold text-white">{s.n}</span>
-              <h3 className="mt-4 text-lg font-bold">{s.title}</h3>
-              <p className="mt-1.5 text-stone-600">{s.text}</p>
-            </div>
-          ))}
+      {/* ---------- comparação ---------- */}
+      <section className="mx-auto max-w-4xl px-5 py-20 lg:py-24">
+        <h2 className="text-center text-3xl font-extrabold tracking-tight sm:text-4xl">App de delivery x cardápio próprio</h2>
+        <p className="mt-3 text-center text-stone-600">Use os dois se quiser. Mas o cliente que já te conhece pode pedir direto, sem comissão.</p>
+        <div className="mt-10 overflow-hidden rounded-3xl ring-1 ring-stone-200">
+          <table className="w-full text-left text-sm sm:text-base">
+            <thead>
+              <tr className="bg-stone-50 text-stone-600">
+                <th className="px-4 py-3 font-semibold" />
+                <th className="px-4 py-3 font-semibold">App de delivery</th>
+                <th className="bg-orange-600 px-4 py-3 font-bold text-white">{BRAND.name}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {COMPARE.map(([k, a, b]) => (
+                <tr key={k} className="border-t border-stone-200">
+                  <td className="px-4 py-3 font-semibold">{k}</td>
+                  <td className="px-4 py-3 text-stone-500">{a}</td>
+                  <td className="bg-orange-50 px-4 py-3 font-semibold text-stone-900">
+                    <span className="inline-flex items-center gap-1.5">
+                      <Check className="size-4 shrink-0 text-emerald-600" /> {b}
+                    </span>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </div>
       </section>
 
@@ -244,6 +388,7 @@ export default function Home() {
           <div className="text-center">
             <p className="text-sm font-bold uppercase tracking-wider text-orange-600">Planos</p>
             <h2 className="mt-2 text-3xl font-extrabold tracking-tight sm:text-4xl">Simples e sem comissão.</h2>
+            <p className="mt-3 text-stone-600">Menos do que a comissão de poucos pedidos por mês.</p>
           </div>
           <div className="mx-auto mt-12 grid max-w-5xl gap-5 md:grid-cols-3">
             {BRAND.plans.map((p) => (
@@ -279,11 +424,26 @@ export default function Home() {
         </div>
       </section>
 
+      {signup && (
+        <div className="bg-stone-50 px-5 pb-16">
+          <div className="mx-auto flex max-w-3xl flex-col items-center gap-4 rounded-3xl bg-white p-6 text-center ring-1 ring-stone-200 sm:flex-row sm:text-left">
+            <ShieldCheck className="size-12 shrink-0 text-emerald-600" />
+            <div>
+              <p className="text-lg font-bold">Teste sem risco</p>
+              <p className="text-stone-600">
+                {TRIAL_DAYS > 0 ? `Use ${TRIAL_DAYS} dias de graça, sem cadastrar cartão. ` : ""}Se não for para você, cancele pelo painel e não paga nada. Sem fidelidade e
+                sem multa.
+              </p>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* ---------- perguntas ---------- */}
       <section className="mx-auto max-w-3xl px-5 py-20 lg:py-28">
         <h2 className="text-center text-3xl font-extrabold tracking-tight">Perguntas frequentes</h2>
         <div className="mt-10 divide-y divide-stone-200 rounded-3xl border border-stone-200">
-          {FAQ.map(([q, a]) => (
+          {faq.map(([q, a]) => (
             <details key={q} className="group px-6 py-5 [&_summary::-webkit-details-marker]:hidden">
               <summary className="flex cursor-pointer items-center justify-between gap-4 font-semibold">
                 {q}
@@ -302,19 +462,41 @@ export default function Home() {
           { }
           <img src="/demo/pizza-margherita.svg" alt="" className="absolute -bottom-24 -left-16 size-64 rounded-full opacity-25" />
           <h2 className="relative text-3xl font-extrabold tracking-tight sm:text-4xl">Pronto para receber pedidos pelo celular?</h2>
-          <p className="relative mx-auto mt-3 max-w-xl text-orange-100">Veja como fica o cardápio da pizzaria de demonstração e imagine a sua marca no lugar.</p>
+          <p className="relative mx-auto mt-3 max-w-xl text-orange-100">Crie o seu agora e coloque o link na bio ainda hoje. {reassure}.</p>
           <div className="relative mt-8 flex flex-col justify-center gap-3 sm:flex-row">
-            <a href={demo} className="rounded-2xl bg-white px-6 py-4 font-bold text-orange-700 hover:bg-orange-50">
-              Abrir demonstração
+            <a href={cta} className="rounded-2xl bg-white px-6 py-4 font-bold text-orange-700 hover:bg-orange-50">
+              {ctaLabel}
             </a>
-            <a href={signup ? "/assinar" : sales} className="rounded-2xl bg-orange-700 px-6 py-4 font-bold hover:bg-orange-800">
-              {signup ? trialLabel : "Quero para minha loja"}
+            <a href={demo} className="rounded-2xl bg-orange-700 px-6 py-4 font-bold hover:bg-orange-800">
+              Ver cardápio de exemplo
             </a>
           </div>
         </div>
       </section>
 
       <SiteFooter />
+
+      {/* barra fixa no celular */}
+      <div className="fixed inset-x-0 bottom-0 z-40 border-t border-stone-200 bg-white/95 p-3 backdrop-blur md:hidden">
+        <div className="flex gap-2">
+          <a href={cta} className="flex-1 rounded-xl bg-orange-600 py-3 text-center font-bold text-white">
+            {ctaLabel}
+          </a>
+          {sales !== "#planos" && (
+            <a href={sales} aria-label="Falar no WhatsApp" className="grid w-12 place-items-center rounded-xl bg-emerald-500 text-white">
+              <MessageCircle className="size-5" />
+            </a>
+          )}
+        </div>
+      </div>
+      {sales !== "#planos" && (
+        <a
+          href={sales}
+          className="fixed bottom-6 right-6 z-40 hidden items-center gap-2 rounded-full bg-emerald-500 px-5 py-3 font-bold text-white shadow-lg shadow-emerald-900/20 hover:bg-emerald-600 md:inline-flex"
+        >
+          <MessageCircle className="size-5" /> Tirar dúvidas
+        </a>
+      )}
     </div>
   );
 }

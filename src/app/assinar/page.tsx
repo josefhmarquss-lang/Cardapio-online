@@ -38,6 +38,15 @@ export default async function SignupPage(props: PageProps<"/assinar">) {
         <p className="mt-2 text-stone-600">
           {TRIAL_DAYS > 0 ? `${TRIAL_DAYS} dias grátis para testar. ` : ""}Depois, mensalidade pelo Pix, boleto ou cartão. Cancele quando quiser.
         </p>
+        <ul className="mt-5 flex flex-wrap gap-2 text-sm font-semibold">
+          {[TRIAL_DAYS > 0 ? `${TRIAL_DAYS} dias grátis` : null, "Não pede cartão agora", "Sem comissão por pedido", "Cancele quando quiser"]
+            .filter(Boolean)
+            .map((t) => (
+              <li key={t} className="rounded-full bg-emerald-50 px-3 py-1.5 text-emerald-800 ring-1 ring-emerald-200">
+                ✓ {t}
+              </li>
+            ))}
+        </ul>
         {asaasConfigured() ? (
           <SignupForm initialPlan={plano} trialDays={TRIAL_DAYS} firstDue={formatYmd(addDays(todayYmd(), TRIAL_DAYS))} />
         ) : (

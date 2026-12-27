@@ -1,6 +1,6 @@
 "use client";
 
-import { ExternalLink, KeyRound, Loader2, LogOut, Plus, Power, Store, Trash2 } from "lucide-react";
+import { BarChart3, ExternalLink, KeyRound, Loader2, LogOut, Plus, Power, Store, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { BRAND } from "@/lib/brand";
 import { billingState, formatYmd } from "@/lib/billing-state";
@@ -183,7 +183,11 @@ function Inner({ email, myId, initial, admins, payments }: { email: string; myId
         </div>
       </header>
       <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
-        <PageHeader title="Estabelecimentos" description="Cadastre clientes e entregue o acesso ao painel de cada loja." />
+        <PageHeader title="Estabelecimentos" description="Cadastre clientes e entregue o acesso ao painel de cada loja.">
+          <a href="/super/financeiro" className="btn btn-primary">
+            <BarChart3 className="size-4" /> Financeiro e planilhas
+          </a>
+        </PageHeader>
         <div
           className={`mb-6 rounded-2xl border px-4 py-3 text-sm ${
             payments.status === "production" ? "border-emerald-200 bg-emerald-50 text-emerald-900" : payments.status === "sandbox" ? "border-amber-200 bg-amber-50 text-amber-900" : "border-stone-200 bg-white text-stone-700"
