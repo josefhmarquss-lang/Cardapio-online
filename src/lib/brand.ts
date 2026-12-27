@@ -27,7 +27,7 @@ export const BRAND = {
       price: price(PLANS.profissional.price_cents),
       period: "/mês",
       description: "Tudo para a operação de delivery.",
-      features: [`Produtos ilimitados (mais de ${PLANS.essencial.max_products})`, "Taxa de entrega por bairro", "QR Code Pix automático", "Alerta sonoro de pedidos", "Suporte prioritário"],
+      features: [`Até ${PLANS.profissional.max_products} produtos`, "Taxa de entrega por bairro", "QR Code Pix automático", "Alerta sonoro de pedidos", "Suporte prioritário"],
       highlight: true,
     },
     {

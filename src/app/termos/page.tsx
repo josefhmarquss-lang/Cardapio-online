@@ -33,7 +33,7 @@ export default function Page() {
       <ul>
         <li>
           Plano Essencial: {money(PLANS.essencial.price_cents)}/mês, até {PLANS.essencial.max_products} produtos. Plano Profissional:{" "}
-          {money(PLANS.profissional.price_cents)}/mês, produtos ilimitados.
+          {money(PLANS.profissional.price_cents)}/mês, até {PLANS.profissional.max_products} produtos.
         </li>
         {TRIAL_DAYS > 0 && <li>Novas contas têm {TRIAL_DAYS} dias grátis. Nada é cobrado se você cancelar dentro desse período.</li>}
         <li>A mensalidade é cobrada pelo Asaas, por Pix, boleto ou cartão, e não há fidelidade.</li>

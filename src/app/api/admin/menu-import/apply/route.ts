@@ -37,7 +37,7 @@ export const POST = route(async (req) => {
   const plan = PLANS[planOf(storeId)];
   let room = plan.max_products === null ? Infinity : plan.max_products - listProducts(storeId).length;
   if (room <= 0)
-    throw new HttpError(403, `Seu plano ${plan.name} permite até ${plan.max_products} produtos. Mude para o Profissional em Assinatura para cadastrar mais.`);
+    throw new HttpError(403, `Seu plano ${plan.name} permite até ${plan.max_products} produtos. ${plan.id === "essencial" ? "Mude para o Profissional em Assinatura para cadastrar mais." : "Fale com o suporte se precisar de mais."}`);
 
   let created = 0;
   let skipped = 0;

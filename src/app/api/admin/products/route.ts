@@ -16,6 +16,6 @@ export const POST = route(async (req) => {
   const data = productSchema(storeId).parse(await readJson(req));
   const plan = PLANS[planOf(storeId)];
   if (plan.max_products !== null && listProducts(storeId).length >= plan.max_products)
-    throw new HttpError(403, `Seu plano ${plan.name} permite até ${plan.max_products} produtos. Mude para o Profissional em Assinatura para cadastrar mais.`);
+    throw new HttpError(403, `Seu plano ${plan.name} permite até ${plan.max_products} produtos. ${plan.id === "essencial" ? "Mude para o Profissional em Assinatura para cadastrar mais." : "Fale com o suporte se precisar de mais."}`);
   return json({ product: createProduct(storeId, data) }, { status: 201 });
 });
