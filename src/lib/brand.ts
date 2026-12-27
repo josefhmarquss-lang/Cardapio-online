@@ -4,8 +4,8 @@ const price = (cents: number) => `R$ ${(cents / 100).toFixed(2).replace(".", ","
 
 /** Identidade do SEU produto (a plataforma que você vende). Altere à vontade. */
 export const BRAND = {
-  name: "Cardápio Pronto",
-  short: "CP",
+  name: "Seu Cardápio Online",
+  short: "SC",
   slogan: "Cardápio digital com pedidos pelo WhatsApp para o seu restaurante",
   /** Nome pelo qual as pessoas procuram no Google (igual ao domínio e ao Instagram). */
   searchName: "Seu Cardápio Online",
