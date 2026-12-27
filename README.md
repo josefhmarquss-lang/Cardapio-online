@@ -1,4 +1,4 @@
-# Seu Cardápio Online — cardápio online para restaurantes (SaaS)
+# Cardápio Pronto — cardápio online para restaurantes (SaaS)
 
 Sistema de cardápio digital com pedidos pelo WhatsApp e painel administrativo,
 pronto para vender para pizzarias, lanchonetes e restaurantes. Cada cliente

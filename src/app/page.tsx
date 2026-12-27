@@ -71,11 +71,11 @@ function jsonLd(faq: string[][]) {
       "@context": "https://schema.org",
       "@type": "Organization",
       name: BRAND.searchName,
-      alternateName: ["seucardapioonline", "Seu Cardapio Online", "seucardapioonline.com"],
+      alternateName: [BRAND.name, "seucardapioonline", "Seu Cardápio Online"],
       url: BRAND.siteUrl,
       sameAs: [BRAND.instagram],
     },
-    { "@context": "https://schema.org", "@type": "WebSite", name: BRAND.searchName, alternateName: "seucardapioonline.com", url: BRAND.siteUrl, inLanguage: "pt-BR" },
+    { "@context": "https://schema.org", "@type": "WebSite", name: BRAND.searchName, alternateName: BRAND.name, url: BRAND.siteUrl, inLanguage: "pt-BR" },
     {
       "@context": "https://schema.org",
       "@type": "SoftwareApplication",
