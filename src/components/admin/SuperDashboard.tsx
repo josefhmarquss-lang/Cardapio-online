@@ -1,8 +1,7 @@
 "use client";
 
-import { BarChart3, ExternalLink, Eye, KeyRound, Loader2, LogOut, Plus, Power, Store, Trash2 } from "lucide-react";
+import { ExternalLink, KeyRound, Loader2, Plus, Power, Store, Trash2 } from "lucide-react";
 import { useState } from "react";
-import { BRAND } from "@/lib/brand";
 import { billingState, formatYmd } from "@/lib/billing-state";
 import { PLANS, type PlanId } from "@/lib/plans";
 import { slugifyClient } from "./slug";
@@ -50,7 +49,30 @@ type AdminRow = { id: number; email: string; name: string; created_at: string };
 
 type Payments = { status: "production" | "sandbox" | "off"; homeButtons: boolean };
 
-export function SuperDashboard(props: { email: string; myId: number; initial: Row[]; admins: AdminRow[]; payments: Payments }) {
+type Summary = { paying: number; trial: number; late: number; mrr_cents: number; month_cents: number; visitors7: number; signups7: number };
+
+function SummaryTiles({ s }: { s: Summary }) {
+  const brl = (c: number) => (c / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+  const tiles: { label: string; value: string; sub: string; href: string; tone?: string }[] = [
+    { label: "Pagando", value: String(s.paying), sub: `${s.trial} em teste grátis`, href: "/super/financeiro" },
+    { label: "Receita mensal", value: brl(s.mrr_cents), sub: `${brl(s.month_cents)} recebido este mês`, href: "/super/financeiro" },
+    { label: "Atrasados", value: String(s.late), sub: s.late ? "cobrar hoje" : "tudo em dia", href: "/super/financeiro", tone: s.late ? "text-red-700" : "" },
+    { label: "Visitas (7 dias)", value: String(s.visitors7), sub: `${s.signups7} conta(s) criada(s)`, href: "/super/acessos" },
+  ];
+  return (
+    <div className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
+      {tiles.map((t) => (
+        <a key={t.label} href={t.href} className="rounded-2xl border border-stone-200 bg-white p-4 transition hover:border-orange-300 hover:shadow-sm">
+          <p className="text-xs font-semibold uppercase tracking-wide text-stone-500">{t.label}</p>
+          <p className={`mt-1 text-xl font-extrabold tabular-nums sm:text-2xl ${t.tone ?? ""}`}>{t.value}</p>
+          <p className="mt-0.5 text-xs text-stone-500">{t.sub}</p>
+        </a>
+      ))}
+    </div>
+  );
+}
+
+export function SuperDashboard(props: { summary: Summary; email: string; myId: number; initial: Row[]; admins: AdminRow[]; payments: Payments }) {
   return (
     <ToastProvider>
       <Inner {...props} />
@@ -58,7 +80,7 @@ export function SuperDashboard(props: { email: string; myId: number; initial: Ro
   );
 }
 
-function Inner({ email, myId, initial, admins, payments }: { email: string; myId: number; initial: Row[]; admins: AdminRow[]; payments: Payments }) {
+function Inner({ summary, myId, initial, admins, payments }: { summary: Summary; email: string; myId: number; initial: Row[]; admins: AdminRow[]; payments: Payments }) {
   const [rows, setRows] = useState(initial);
   const [form, setForm] = useState({ name: "", slug: "", owner_name: "", owner_email: "", owner_password: "", whatsapp: "", template: "blank" as "blank" | "pizzaria", plan: "profissional" as PlanId });
   const [slugTouched, setSlugTouched] = useState(false);
@@ -161,36 +183,9 @@ function Inner({ email, myId, initial, admins, payments }: { email: string; myId
   );
 
   return (
-    <div className="min-h-dvh bg-stone-100/70">
-      <header className="bg-stone-950 text-white">
-        <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-4 sm:px-6">
-          <div className="flex items-center gap-2.5 font-extrabold">
-            <span className="grid size-8 place-items-center rounded-lg bg-orange-600 text-xs">{BRAND.short}</span>
-            {BRAND.name} <span className="rounded bg-white/10 px-2 py-0.5 text-xs font-semibold">Plataforma</span>
-          </div>
-          <div className="flex items-center gap-3 text-sm">
-            <span className="hidden text-stone-400 sm:inline">{email}</span>
-            <button
-              className="btn text-stone-300 hover:bg-white/10"
-              onClick={async () => {
-                await fetch("/api/auth/logout", { method: "POST" });
-                window.location.href = "/admin/login";
-              }}
-            >
-              <LogOut className="size-4" /> Sair
-            </button>
-          </div>
-        </div>
-      </header>
-      <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
-        <PageHeader title="Estabelecimentos" description="Cadastre clientes e entregue o acesso ao painel de cada loja.">
-          <a href="/super/acessos" className="btn btn-outline">
-            <Eye className="size-4" /> Acessos do site
-          </a>
-          <a href="/super/financeiro" className="btn btn-primary">
-            <BarChart3 className="size-4" /> Financeiro e planilhas
-          </a>
-        </PageHeader>
+    <>
+        <PageHeader title="Estabelecimentos" description="Cadastre clientes e entregue o acesso ao painel de cada loja." />
+        <SummaryTiles s={summary} />
         <div
           className={`mb-6 rounded-2xl border px-4 py-3 text-sm ${
             payments.status === "production" ? "border-emerald-200 bg-emerald-50 text-emerald-900" : payments.status === "sandbox" ? "border-amber-200 bg-amber-50 text-amber-900" : "border-stone-200 bg-white text-stone-700"
@@ -325,7 +320,6 @@ function Inner({ email, myId, initial, admins, payments }: { email: string; myId
           <MyPassword />
           </div>
         </div>
-      </main>
-    </div>
+    </>
   );
 }

@@ -174,22 +174,22 @@ export function ProductsManager({
                       )}
                     </button>
                     <button onClick={() => setEditing(p)} className="min-w-0 flex-1 text-left">
-                      <p className="flex items-center gap-1.5 truncate font-semibold text-stone-900">
-                        {p.is_featured && <Star className="size-3.5 shrink-0 fill-amber-400 text-amber-400" />}
+                      <p className="line-clamp-2 font-semibold leading-snug text-stone-900 sm:truncate">
+                        {p.is_featured && <Star className="mr-1 inline size-3.5 shrink-0 -translate-y-px fill-amber-400 text-amber-400" />}
                         {p.name}
-                        {p.tag && <span className="hidden rounded bg-amber-100 px-1.5 py-0.5 text-[11px] font-bold text-amber-800 sm:inline">{p.tag}</span>}
+                        {p.tag && <span className="ml-1.5 hidden rounded bg-amber-100 px-1.5 py-0.5 text-[11px] font-bold text-amber-800 sm:inline">{p.tag}</span>}
                       </p>
                       <p className="truncate text-sm text-stone-500">
                         <span className="font-semibold text-stone-700">{money(p.price_cents)}</span>
                         {p.option_groups.length > 0 && ` · ${p.option_groups.map((g) => g.name).join(", ")}`}
                       </p>
                     </button>
-                    <div className="flex items-center gap-1 sm:gap-3">
+                    <div className="flex shrink-0 items-center gap-0.5 sm:gap-3">
                       <div className="flex flex-col items-center gap-0.5">
                         <Toggle checked={p.is_available} onChange={(v) => toggleAvailable(p, v)} />
                         <span className="hidden text-[10px] font-medium text-stone-500 sm:block">{p.is_available ? "Disponível" : "Indisponível"}</span>
                       </div>
-                      <button className="btn-ghost px-2" onClick={() => setEditing(p)} aria-label="Editar">
+                      <button className="btn-ghost hidden px-2 sm:inline-flex" onClick={() => setEditing(p)} aria-label="Editar">
                         <Pencil className="size-4" />
                       </button>
                       <button

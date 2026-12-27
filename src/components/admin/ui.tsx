@@ -19,7 +19,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
   return (
     <ToastCtx.Provider value={push}>
       {children}
-      <div className="pointer-events-none fixed inset-x-0 bottom-4 z-[80] flex flex-col items-center gap-2 px-4 lg:bottom-6 lg:left-auto lg:right-6 lg:items-end">
+      <div className="pointer-events-none fixed inset-x-0 bottom-[calc(5rem+env(safe-area-inset-bottom))] z-[80] flex flex-col items-center gap-2 px-4 lg:bottom-6 lg:left-auto lg:right-6 lg:items-end">
         {items.map((t) => (
           <div
             key={t.id}
@@ -106,13 +106,13 @@ export function PageHeader({ title, description, children }: { title: string; de
 export function SaveBar({ dirty, saving, onSave, onReset }: { dirty: boolean; saving: boolean; onSave: () => void; onReset: () => void }) {
   if (!dirty && !saving) return null;
   return (
-    <div className="sticky bottom-3 z-30 mt-6 flex animate-slide-up items-center justify-between gap-3 rounded-2xl bg-stone-900 p-3 pl-5 text-white shadow-2xl">
-      <span className="text-sm font-medium">Você tem alterações não salvas</span>
-      <div className="flex gap-2">
-        <button type="button" onClick={onReset} disabled={saving} className="btn text-stone-300 hover:bg-white/10">
+    <div className="sticky bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-30 mt-6 flex animate-slide-up items-center justify-between gap-3 rounded-2xl bg-stone-900 p-3 pl-5 text-white shadow-2xl lg:bottom-3 max-sm:p-2">
+      <span className="hidden text-sm font-medium sm:inline">Você tem alterações não salvas</span>
+      <div className="flex flex-1 gap-2 sm:flex-none">
+        <button type="button" onClick={onReset} disabled={saving} className="btn shrink-0 text-stone-300 hover:bg-white/10">
           Descartar
         </button>
-        <button type="button" onClick={onSave} disabled={saving} className="btn-primary">
+        <button type="button" onClick={onSave} disabled={saving} className="btn-primary flex-1 whitespace-nowrap sm:flex-none">
           {saving && <Loader2 className="size-4 animate-spin" />} Salvar alterações
         </button>
       </div>

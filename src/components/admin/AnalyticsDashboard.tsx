@@ -1,6 +1,4 @@
-import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
-import { BRAND } from "@/lib/brand";
 import { formatYmd } from "@/lib/billing-state";
 import type { AnalyticsOverview } from "@/lib/repo/analytics";
 import { Section } from "./ui";
@@ -39,27 +37,9 @@ export function AnalyticsDashboard({ email, data }: { email: string; data: Analy
   ];
 
   return (
-    <div className="min-h-dvh bg-stone-100/70">
-      <header className="bg-stone-950 text-white">
-        <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-4 sm:px-6">
-          <div className="flex items-center gap-2.5 font-extrabold">
-            <span className="grid size-8 place-items-center rounded-lg bg-orange-600 text-xs">{BRAND.short}</span>
-            {BRAND.name} <span className="rounded bg-white/10 px-2 py-0.5 text-xs font-semibold">Acessos</span>
-          </div>
-          <span className="hidden text-sm text-stone-400 sm:inline">{email}</span>
-        </div>
-      </header>
-      <main className="mx-auto max-w-6xl space-y-6 px-4 py-8 sm:px-6">
+    <>
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
-            <div className="mb-2 flex gap-4 text-sm font-semibold text-stone-500">
-              <Link href="/super" className="inline-flex items-center gap-1 hover:text-stone-800">
-                <ArrowLeft className="size-4" /> Estabelecimentos
-              </Link>
-              <Link href="/super/financeiro" className="hover:text-stone-800">
-                Financeiro
-              </Link>
-            </div>
             <h1 className="text-2xl font-extrabold tracking-tight">Acessos do site</h1>
             <p className="text-sm text-stone-500">
               Página de vendas, cadastro e cardápio de exemplo · {formatYmd(data.from)} a {formatYmd(data.to)}
@@ -198,7 +178,6 @@ export function AnalyticsDashboard({ email, data }: { email: string; data: Analy
           <code className="rounded bg-white px-1">?origem=whatsapp</code> · no panfleto: <code className="rounded bg-white px-1">?origem=panfleto</code>. Cliques vindos
           de anúncio são reconhecidos sozinhos. As suas visitas (logado no painel) não entram na conta.
         </div>
-      </main>
-    </div>
+    </>
   );
 }

@@ -26,6 +26,12 @@ import { formatYmd, type BillingState } from "@/lib/billing-state";
 import { api } from "./api";
 import { ToastProvider } from "./ui";
 
+const TABS = [
+  { href: "/admin", label: "Pedidos", icon: ClipboardList },
+  { href: "/admin/produtos", label: "Produtos", icon: Pizza },
+  { href: "/admin/loja", label: "Loja", icon: Store },
+];
+
 const NAV = [
   { href: "/admin", label: "Pedidos", icon: ClipboardList },
   { href: "/admin/produtos", label: "Produtos", icon: Pizza },
@@ -237,20 +243,25 @@ export function AdminShell({
           <aside className="fixed inset-y-0 left-0 z-40 hidden w-64 lg:block">{sidebar}</aside>
 
           {/* topo no celular */}
-          <header className="sticky top-0 z-30 flex items-center justify-between gap-3 border-b border-stone-200 bg-white/90 px-4 py-3 backdrop-blur lg:hidden">
+          <header className="sticky top-0 z-30 flex items-center justify-between gap-3 border-b border-stone-200 bg-white/90 px-4 pb-3 pt-[calc(0.75rem+env(safe-area-inset-top))] backdrop-blur lg:hidden">
             <button onClick={() => setMenuOpen(true)} className="relative rounded-lg p-1.5 hover:bg-stone-100" aria-label="Menu">
               <Menu className="size-6" />
               {!!pulse?.awaiting && <span className="absolute right-0 top-0 size-2.5 rounded-full bg-orange-600 ring-2 ring-white" />}
             </button>
             <span className="truncate font-bold">{store.name}</span>
-            <button onClick={toggleSound} className="rounded-lg p-1.5 hover:bg-stone-100" aria-label="Som">
-              {sound ? <Bell className="size-5" /> : <BellOff className="size-5 text-stone-400" />}
+            <button
+              onClick={toggleSound}
+              className={`flex items-center gap-1.5 rounded-full px-2.5 py-1.5 text-xs font-bold ${sound ? "bg-emerald-50 text-emerald-700" : "bg-stone-100 text-stone-500"}`}
+              aria-label="Som de pedidos"
+            >
+              {sound ? <Bell className="size-4" /> : <BellOff className="size-4" />}
+              {sound ? "Som" : "Mudo"}
             </button>
           </header>
           {menuOpen && (
             <div className="fixed inset-0 z-50 lg:hidden">
               <div className="absolute inset-0 animate-fade bg-black/50" onClick={() => setMenuOpen(false)} />
-              <div className="absolute inset-y-0 left-0 w-72 animate-slide-up">
+              <div className="absolute inset-y-0 left-0 w-72 animate-slide-up pb-[env(safe-area-inset-bottom)] pt-[env(safe-area-inset-top)] bg-stone-950">
                 {sidebar}
                 <button onClick={() => setMenuOpen(false)} className="absolute right-3 top-4 rounded-lg p-1 text-white/70" aria-label="Fechar">
                   <X className="size-5" />
@@ -259,21 +270,50 @@ export function AdminShell({
             </div>
           )}
 
-          <main className="lg:pl-64">
+          <main className="pb-[calc(5rem+env(safe-area-inset-bottom))] lg:pb-0 lg:pl-64">
             <BillingBanner billing={billing} path={path} />
             <div className="mx-auto max-w-6xl px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
               {billing.state.kind === "locked" && !UNLOCKED_PATHS.includes(path) ? <LockedScreen /> : children}
             </div>
           </main>
 
+          {/* barra de abas no celular, como um app */}
+          <nav
+            aria-label="Navegação principal"
+            className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 border-t border-stone-200 bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden"
+          >
+            {TABS.map(({ href, label, icon: Icon }) => {
+              const active = href === "/admin" ? path === "/admin" : path.startsWith(href);
+              return (
+                <Link key={href} href={href} className={`relative flex flex-col items-center gap-0.5 py-2.5 text-[11px] font-semibold ${active ? "text-orange-600" : "text-stone-500"}`}>
+                  <Icon className={`size-6 ${active ? "stroke-[2.4]" : ""}`} />
+                  {label}
+                  {href === "/admin" && !!pulse?.awaiting && (
+                    <span className="absolute left-1/2 top-1.5 ml-2 grid min-w-5 place-items-center rounded-full bg-orange-600 px-1 text-[10px] font-bold text-white ring-2 ring-white">
+                      {pulse.awaiting}
+                    </span>
+                  )}
+                </Link>
+              );
+            })}
+            <a href={`/${store.slug}`} target="_blank" className="flex flex-col items-center gap-0.5 py-2.5 text-[11px] font-semibold text-stone-500">
+              <ExternalLink className="size-6" />
+              Cardápio
+            </a>
+            <button onClick={() => setMenuOpen(true)} className="flex flex-col items-center gap-0.5 py-2.5 text-[11px] font-semibold text-stone-500">
+              <Menu className="size-6" />
+              Mais
+            </button>
+          </nav>
+
           {sound && !audioReady && (
-            <div className="pointer-events-none fixed bottom-4 left-4 z-40 flex items-center gap-2 rounded-full bg-amber-100 px-3.5 py-2 text-xs font-semibold text-amber-900 shadow-lg ring-1 ring-amber-200 lg:left-[17rem]">
-              <Bell className="size-3.5" /> Clique na página para ativar o som de novos pedidos
+            <div className="pointer-events-none fixed left-4 right-4 top-[calc(4.25rem+env(safe-area-inset-top))] z-40 flex items-center justify-center gap-2 rounded-full bg-amber-100 px-3.5 py-2 text-xs font-semibold text-amber-900 shadow-lg ring-1 ring-amber-200 lg:bottom-4 lg:left-[17rem] lg:right-auto lg:top-auto">
+              <Bell className="size-3.5" /> Toque na tela para ativar o som de novos pedidos
             </div>
           )}
 
           {alert > 0 && (
-            <div className="fixed inset-x-0 top-3 z-[70] flex justify-center px-4">
+            <div className="fixed inset-x-0 top-[calc(0.75rem+env(safe-area-inset-top))] z-[70] flex justify-center px-4">
               <div className="flex animate-pop items-center gap-3 rounded-2xl bg-orange-600 py-3 pl-4 pr-3 text-white shadow-2xl shadow-orange-900/30">
                 <Bell className="size-6 animate-ring" />
                 <div>

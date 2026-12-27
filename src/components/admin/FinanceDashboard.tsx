@@ -1,9 +1,7 @@
 "use client";
 
-import { ArrowLeft, Download, ExternalLink, Loader2, Plus, RefreshCw, Search, Trash2 } from "lucide-react";
-import Link from "next/link";
+import { Download, ExternalLink, Loader2, Plus, RefreshCw, Search, Trash2 } from "lucide-react";
 import { useMemo, useState } from "react";
-import { BRAND } from "@/lib/brand";
 import { formatYmd, todayYmd } from "@/lib/billing-state";
 import { money } from "@/lib/format";
 import type { ClientStatus, FinanceOverview, PaymentStatus } from "@/lib/repo/finance";
@@ -100,37 +98,27 @@ function Inner({ email, initial }: { email: string; initial: FinanceOverview }) 
   ];
 
   return (
-    <div className="min-h-dvh bg-stone-100/70">
-      <header className="bg-stone-950 text-white">
-        <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-4 sm:px-6">
-          <div className="flex items-center gap-2.5 font-extrabold">
-            <span className="grid size-8 place-items-center rounded-lg bg-orange-600 text-xs">{BRAND.short}</span>
-            {BRAND.name} <span className="rounded bg-white/10 px-2 py-0.5 text-xs font-semibold">Financeiro</span>
-          </div>
-          <span className="hidden text-sm text-stone-400 sm:inline">{email}</span>
-        </div>
-      </header>
-      <main className="mx-auto max-w-6xl space-y-6 px-4 py-8 sm:px-6">
+    <>
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
-            <Link href="/super" className="mb-2 inline-flex items-center gap-1 text-sm font-semibold text-stone-500 hover:text-stone-800">
-              <ArrowLeft className="size-4" /> Estabelecimentos
-            </Link>
-            <Link href="/super/acessos" className="mb-2 ml-4 inline-flex text-sm font-semibold text-stone-500 hover:text-stone-800">
-              Acessos do site
-            </Link>
             <h1 className="text-2xl font-extrabold tracking-tight">Financeiro</h1>
             <p className="text-sm text-stone-500">Clientes, pagamentos e quanto entrou. Atualizado em {new Date(data.generated_at).toLocaleString("pt-BR")}.</p>
           </div>
-          <div className="flex flex-wrap gap-2">
-            <button className="btn btn-outline" onClick={sync} disabled={syncing}>
-              {syncing ? <Loader2 className="size-4 animate-spin" /> : <RefreshCw className="size-4" />} Atualizar com o Asaas
+          <div className="grid w-full grid-cols-3 gap-2 sm:flex sm:w-auto sm:flex-wrap">
+            <button className="btn btn-outline max-sm:flex-col max-sm:gap-1 max-sm:px-1 max-sm:text-xs" onClick={sync} disabled={syncing}>
+              {syncing ? <Loader2 className="size-4 animate-spin" /> : <RefreshCw className="size-4" />}
+              <span className="sm:hidden">Atualizar</span>
+              <span className="hidden sm:inline">Atualizar com o Asaas</span>
             </button>
-            <a className="btn btn-outline" href="/api/super/finance/export?tipo=clientes">
-              <Download className="size-4" /> Planilha de clientes
+            <a className="btn btn-outline max-sm:flex-col max-sm:gap-1 max-sm:px-1 max-sm:text-xs" href="/api/super/finance/export?tipo=clientes">
+              <Download className="size-4" />
+              <span className="sm:hidden">Clientes</span>
+              <span className="hidden sm:inline">Planilha de clientes</span>
             </a>
-            <a className="btn btn-outline" href="/api/super/finance/export?tipo=pagamentos">
-              <Download className="size-4" /> Planilha de pagamentos
+            <a className="btn btn-outline max-sm:flex-col max-sm:gap-1 max-sm:px-1 max-sm:text-xs" href="/api/super/finance/export?tipo=pagamentos">
+              <Download className="size-4" />
+              <span className="sm:hidden">Pagamentos</span>
+              <span className="hidden sm:inline">Planilha de pagamentos</span>
             </a>
           </div>
         </div>
@@ -139,7 +127,7 @@ function Inner({ email, initial }: { email: string; initial: FinanceOverview }) 
           {kpis.map(([label, value, sub]) => (
             <div key={label} className="rounded-2xl border border-stone-200 bg-white p-4">
               <p className="text-xs font-semibold uppercase tracking-wide text-stone-500">{label}</p>
-              <p className="mt-1 text-2xl font-extrabold tabular-nums">{value}</p>
+              <p className="mt-1 text-xl font-extrabold tabular-nums sm:text-2xl">{value}</p>
               {sub && <p className="mt-0.5 text-xs text-stone-500">{sub}</p>}
             </div>
           ))}
@@ -200,7 +188,48 @@ function Inner({ email, initial }: { email: string; initial: FinanceOverview }) 
               <option value="name">Nome (A–Z)</option>
             </select>
           </div>
-          <div className="-mx-5 overflow-x-auto sm:mx-0">
+          {/* celular: cartões */}
+          <ul className="space-y-2 md:hidden">
+            {clients.map((c) => (
+              <li key={c.id} className="rounded-xl border border-stone-200 p-3">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <a href={`/${c.slug}`} target="_blank" className="font-bold hover:underline">
+                      {c.name}
+                    </a>
+                    <p className="truncate text-xs text-stone-500">{c.owner_email}</p>
+                  </div>
+                  <Badge cls={STATUS[c.status][1]}>{STATUS[c.status][0]}</Badge>
+                </div>
+                <p className="mt-1 text-xs text-stone-500">{c.status_detail}</p>
+                <dl className="mt-2 grid grid-cols-3 gap-2 text-xs">
+                  <div>
+                    <dt className="text-stone-500">Plano</dt>
+                    <dd className="font-semibold">
+                      {c.plan_name} · {money(c.monthly_cents)}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="text-stone-500">Total pago</dt>
+                    <dd className="font-semibold tabular-nums">{money(c.total_paid_cents)}</dd>
+                  </div>
+                  <div>
+                    <dt className="text-stone-500">{c.open_cents ? "Em aberto" : "Vence em"}</dt>
+                    <dd className={`font-semibold tabular-nums ${c.open_cents ? "text-red-700" : ""}`}>
+                      {c.open_cents ? money(c.open_cents) : formatYmd(c.next_due)}
+                      {c.open_url && (
+                        <a href={c.open_url} target="_blank" rel="noreferrer" className="ml-1 inline-flex text-orange-700" aria-label="Abrir cobrança">
+                          <ExternalLink className="size-3" />
+                        </a>
+                      )}
+                    </dd>
+                  </div>
+                </dl>
+              </li>
+            ))}
+            {!clients.length && <li className="py-8 text-center text-sm text-stone-500">Nenhum cliente encontrado.</li>}
+          </ul>
+          <div className="-mx-5 hidden overflow-x-auto sm:mx-0 md:block">
             <table className="w-full min-w-[860px] text-sm" id="tabela-clientes">
               <thead>
                 <tr className="border-b border-stone-200 text-left text-xs uppercase tracking-wide text-stone-500">
@@ -302,7 +331,31 @@ function Inner({ email, initial }: { email: string; initial: FinanceOverview }) 
               {payments.length} lançamento(s) · <strong className="tabular-nums">{money(paymentsSum)}</strong>
             </span>
           </div>
-          <div className="-mx-5 overflow-x-auto sm:mx-0">
+          <ul className="space-y-2 md:hidden">
+            {payments.map((p) => (
+              <li key={p.key} className="flex items-center gap-3 rounded-xl border border-stone-200 p-3">
+                <div className="min-w-0 flex-1">
+                  <p className="truncate font-semibold">{p.store_name}</p>
+                  <p className="text-xs text-stone-500">
+                    {p.paid_date ? `pago em ${formatYmd(p.paid_date.slice(0, 10))}` : `vence ${formatYmd(p.due_date)}`} · {p.source === "asaas" ? "Asaas" : "à mão"}
+                    {p.note ? ` · ${p.note}` : ""}
+                  </p>
+                </div>
+                <div className="text-right">
+                  <p className="font-bold tabular-nums">{money(p.value_cents)}</p>
+                  <Badge cls={PAY[p.status][1]}>{PAY[p.status][0]}</Badge>
+                </div>
+                {p.invoice_url && (
+                  <a href={p.invoice_url} target="_blank" rel="noreferrer" className="btn btn-ghost !px-2" aria-label="Abrir cobrança">
+                    <ExternalLink className="size-4" />
+                  </a>
+                )}
+                {p.manual_id && <DeleteManual id={p.manual_id} onDone={setData} />}
+              </li>
+            ))}
+            {!payments.length && <li className="py-8 text-center text-sm text-stone-500">Nenhum pagamento por aqui ainda.</li>}
+          </ul>
+          <div className="-mx-5 hidden overflow-x-auto sm:mx-0 md:block">
             <table className="w-full min-w-[720px] text-sm">
               <thead>
                 <tr className="border-b border-stone-200 text-left text-xs uppercase tracking-wide text-stone-500">
@@ -353,8 +406,7 @@ function Inner({ email, initial }: { email: string; initial: FinanceOverview }) 
         <p className="text-xs text-stone-500">
           As planilhas baixam em formato CSV e abrem direto no Excel ou no Google Planilhas (Arquivo → Importar). A loja de demonstração não entra nas contas.
         </p>
-      </main>
-    </div>
+    </>
   );
 }
 
