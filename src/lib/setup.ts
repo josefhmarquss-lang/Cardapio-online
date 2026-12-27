@@ -1,8 +1,9 @@
 import crypto from "node:crypto";
+import { compactOldSlugs } from "./repo/stores";
 import { db } from "./db";
 import { createStoreWithOwner, createSuperadmin } from "./repo/platform";
 
-export const DEMO_SLUG = "brasa-e-massa";
+export const DEMO_SLUG = "brasaemassa";
 
 /**
  * Garante que existam a pizzaria de demonstração e o superadministrador.
@@ -13,8 +14,15 @@ export function ensureSetup(opts: { log?: (msg: string) => void } = {}) {
   const log = opts.log ?? ((m: string) => console.log(m));
   const d = db();
 
-  if (!d.prepare("SELECT 1 FROM stores WHERE slug = ?").get(DEMO_SLUG)) {
-    const email = process.env.DEMO_OWNER_EMAIL || "admin@brasaemassa.demo";
+  // endereços antigos com tracinhos ("brasa-e-massa") passam para o formato curto ("brasaemassa");
+  // os antigos continuam funcionando e levam para o novo
+  const compacted = compactOldSlugs();
+  if (compacted) log(`✔ ${compacted} endereço(s) de cardápio encurtado(s); os links antigos continuam funcionando`);
+
+  const demoEmail = process.env.DEMO_OWNER_EMAIL || "admin@brasaemassa.demo";
+  const demoExists = d.prepare("SELECT 1 FROM stores WHERE slug = ?").get(DEMO_SLUG) || d.prepare("SELECT 1 FROM users WHERE email = ?").get(demoEmail);
+  if (!demoExists) {
+    const email = demoEmail;
     const password = process.env.DEMO_OWNER_PASSWORD || "pizza1234";
     createStoreWithOwner({
       name: "Brasa & Massa",

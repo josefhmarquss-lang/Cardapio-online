@@ -1,7 +1,7 @@
 /**
  * Teste de ponta a ponta do fluxo completo (servidor precisa estar rodando).
  *   BASE_URL=http://localhost:3000 SUPERADMIN_EMAIL=... SUPERADMIN_PASSWORD=... npm run test:e2e
- * Usa a loja de demonstração (npm run seed) e cria a loja "lanchonete-teste" para testar o isolamento.
+ * Usa a loja de demonstração (npm run seed) e cria a loja "lanchoneteteste" para testar o isolamento.
  */
 import fs from "node:fs";
 import os from "node:os";
@@ -46,10 +46,10 @@ await sp.locator("label:has-text('WhatsApp da loja') + input").fill("(21) 97777-
 await sp.locator("label:has-text('Nome do responsável') + input").fill("Zé Teste");
 await sp.locator("label:has-text('E-mail de acesso') + input").fill("ze@lanchonete.teste");
 await sp.locator("label:has-text('Senha inicial') + input").fill("lanche1234");
-if (!(await sp.getByText("/lanchonete-teste").count())) await sp.click("button:has-text('Cadastrar loja')");
-await sp.waitForSelector("text=/lanchonete-teste");
+if (!(await sp.getByText("/lanchoneteteste").count())) await sp.click("button:has-text('Cadastrar loja')");
+await sp.waitForSelector("text=/lanchoneteteste");
 await sp.screenshot({ path: SP + "/e-super.png" });
-log("superadmin criou /lanchonete-teste");
+log("superadmin criou /lanchoneteteste");
 
 // ---------- 2) dono da pizzaria entra no painel ----------
 const ownerCtx = await b.newContext({ viewport: { width: 1280, height: 860 } });
@@ -109,7 +109,7 @@ log("produto cadastrado");
 // ---------- 3) cardápio público reflete as alterações ----------
 const custCtx = await b.newContext({ viewport: { width: 390, height: 844 } });
 const cp = await custCtx.newPage(); watch(cp, "cliente");
-await cp.goto(BASE + "/brasa-e-massa", { waitUntil: "networkidle" });
+await cp.goto(BASE + "/brasaemassa", { waitUntil: "networkidle" });
 const html = await cp.content();
 for (const t of ["Pizza Teste da Casa", "R$ 39,90", "Avenida Paulista"]) {
   if (!html.includes(t) && !(await cp.getByText(t).count())) {
@@ -158,7 +158,7 @@ log("status atualizado para Recebido");
 await cp.goto(BASE + trackHref);
 await cp.waitForSelector("text=Recebido");
 log("cliente vê status 'Recebido' na página de acompanhamento");
-await cp.goto(BASE + "/brasa-e-massa", { waitUntil: "networkidle" });
+await cp.goto(BASE + "/brasaemassa", { waitUntil: "networkidle" });
 await cp.waitForSelector("text=/Pedido #\\d+: Recebido/");
 await cp.getByRole("button", { name: "Meus pedidos" }).click();
 const myList = await cp.getByRole("dialog").innerText();

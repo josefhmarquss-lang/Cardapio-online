@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
+import { notFound, permanentRedirect } from "next/navigation";
 import { MenuApp } from "@/components/menu/MenuApp";
 import { Track } from "@/components/analytics/Track";
 import { BRAND } from "@/lib/brand";
@@ -8,7 +8,7 @@ import { isOpenNow } from "@/lib/hours";
 import { toPublicStore } from "@/lib/public-store";
 import { storeIsOperational } from "@/lib/repo/billing";
 import { getPublicMenu } from "@/lib/repo/catalog";
-import { getStoreBySlug } from "@/lib/repo/stores";
+import { getStoreBySlug, slugAliasTarget } from "@/lib/repo/stores";
 
 // sempre renderiza com os dados atuais do banco: alterações do painel aparecem na hora
 export const dynamic = "force-dynamic";
@@ -28,6 +28,11 @@ export async function generateMetadata(props: PageProps<"/[slug]">): Promise<Met
 export default async function StoreMenuPage(props: PageProps<"/[slug]">) {
   const { slug } = await props.params;
   const store = getStoreBySlug(slug);
+  if (!store) {
+    // link antigo (a loja trocou de endereço): leva para o endereço atual
+    const target = slugAliasTarget(slug);
+    if (target) permanentRedirect(`/${target}`);
+  }
   if (!store || !store.is_active) notFound();
   if (!(await storeIsOperational(store.id)))
     return (

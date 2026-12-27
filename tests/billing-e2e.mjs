@@ -24,7 +24,7 @@ const b = await chromium.launch(process.env.CHROMIUM_PATH ? { executablePath: pr
 const errors = [];
 const H = { headers: { origin: BASE } };
 const uniq = Date.now().toString(36);
-const slug = `pizzaria-teste-${uniq}`;
+const slug = `pizzariateste${uniq}`;
 const email = `dono-${uniq}@exemplo.com`;
 
 try {
@@ -174,7 +174,7 @@ try {
   check((await fetch(`${BASE}/${slug}`)).status === 404, "cardápio excluído responde 404");
 
   // ---------- lojas antigas não são afetadas ----------
-  const demo = await (await fetch(`${BASE}/brasa-e-massa`)).text();
+  const demo = await (await fetch(`${BASE}/brasaemassa`)).text();
   check(!demo.includes("temporariamente indisponível"), "loja de demonstração (manual) segue funcionando");
 } catch (e) {
   fails.push(String(e));

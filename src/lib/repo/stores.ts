@@ -1,3 +1,4 @@
+import { HttpError } from "../errors";
 import { db } from "../db";
 import type { Store } from "../types";
 
@@ -125,13 +126,61 @@ export const RESERVED_SLUGS = new Set([
   "planos",
 ]);
 
+/** Endereço curto e limpo: só letras minúsculas e números (ex.: "Brasa & Massa" → "brasaemassa"). */
 export function slugify(s: string): string {
   return s
     .normalize("NFD")
-    .replace(/[̀-ͯ]/g, "")
+    .replace(/[\u0300-\u036f]/g, "")
     .toLowerCase()
-    .replace(/&/g, " e ")
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "")
-    .slice(0, 48);
+    .replace(/&/g, "e")
+    .replace(/[^a-z0-9]+/g, "")
+    .slice(0, 30);
+}
+
+/** Loja que usava este endereço antes (para redirecionar links antigos). */
+export function slugAliasTarget(oldSlug: string): string | null {
+  const r = db()
+    .prepare("SELECT s.slug FROM store_slug_aliases a JOIN stores s ON s.id = a.store_id WHERE a.old_slug = ? AND s.is_active = 1")
+    .get(oldSlug) as { slug: string } | undefined;
+  return r?.slug ?? null;
+}
+
+export function slugTaken(slug: string, exceptStoreId = 0): boolean {
+  const d = db();
+  return (
+    RESERVED_SLUGS.has(slug) ||
+    !!d.prepare("SELECT 1 FROM stores WHERE slug = ? AND id <> ?").get(slug, exceptStoreId) ||
+    !!d.prepare("SELECT 1 FROM store_slug_aliases WHERE old_slug = ? AND store_id <> ?").get(slug, exceptStoreId)
+  );
+}
+
+/** Troca o endereço da loja, guardando o antigo para os links já divulgados continuarem funcionando. */
+export function changeStoreSlug(storeId: number, wanted: string): string {
+  const slug = slugify(wanted);
+  if (slug.length < 3) throw new HttpError(400, "O link precisa ter pelo menos 3 letras ou números.");
+  if (slugTaken(slug, storeId)) throw new HttpError(409, "Este link já está em uso. Tente outro.");
+  const d = db();
+  const current = getStoreById(storeId);
+  if (!current) throw new HttpError(404, "Loja não encontrada.");
+  if (current.slug === slug) return slug;
+  d.transaction(() => {
+    d.prepare("INSERT OR REPLACE INTO store_slug_aliases (old_slug, store_id) VALUES (?, ?)").run(current.slug, storeId);
+    d.prepare("DELETE FROM store_slug_aliases WHERE old_slug = ?").run(slug);
+    d.prepare("UPDATE stores SET slug = ? WHERE id = ?").run(slug, storeId);
+  })();
+  return slug;
+}
+
+/** Deixa os endereços antigos com tracinhos no formato curto (uma vez, na subida do servidor). */
+export function compactOldSlugs(): number {
+  const rows = db().prepare("SELECT id, slug FROM stores WHERE slug LIKE '%-%'").all() as { id: number; slug: string }[];
+  let n = 0;
+  for (const r of rows) {
+    const slug = slugify(r.slug);
+    if (slug.length >= 3 && !slugTaken(slug, r.id)) {
+      changeStoreSlug(r.id, slug);
+      n++;
+    }
+  }
+  return n;
 }

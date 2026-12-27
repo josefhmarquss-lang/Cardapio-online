@@ -14,7 +14,7 @@ export const BRAND = {
   instagram: "https://www.instagram.com/seucardapioonline_",
   /** WhatsApp comercial (para os botões "Quero para minha loja"). Configure em .env */
   salesWhatsapp: process.env.NEXT_PUBLIC_SALES_WHATSAPP || "",
-  demoSlug: "brasa-e-massa",
+  demoSlug: "brasaemassa",
   /** Planos exibidos na página comercial. Preços e limites ficam em src/lib/plans.ts. */
   plans: [
     {

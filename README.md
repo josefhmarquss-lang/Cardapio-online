@@ -13,7 +13,7 @@ bairro e Pix. Todos os dados são exemplos editáveis pelo painel.
 | Área | Endereço | Quem usa |
 |---|---|---|
 | Página comercial (vende o seu produto) | `/` | Possíveis clientes |
-| Cardápio público de cada loja | `/{endereço-da-loja}` — ex.: `/brasa-e-massa` | Consumidores |
+| Cardápio público de cada loja | `/{endereço-da-loja}` — ex.: `/brasaemassa` | Consumidores |
 | Painel da loja (login e senha) | `/admin` | Dono do estabelecimento |
 | Painel da plataforma (cadastrar lojas) | `/super` | Você (superadministrador) |
 

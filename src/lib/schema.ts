@@ -199,4 +199,11 @@ CREATE TABLE IF NOT EXISTS site_events (
   created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
 );
 CREATE INDEX IF NOT EXISTS idx_site_events_day ON site_events(day);
+
+-- Endereços antigos de cada loja: continuam funcionando e levam para o endereço atual.
+CREATE TABLE IF NOT EXISTS store_slug_aliases (
+  old_slug   TEXT PRIMARY KEY,
+  store_id   INTEGER NOT NULL REFERENCES stores(id) ON DELETE CASCADE,
+  created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
+);
 `;

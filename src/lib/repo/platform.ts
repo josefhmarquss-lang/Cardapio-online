@@ -3,7 +3,7 @@ import { db } from "../db";
 import { HttpError } from "../errors";
 import { DEMO_MENU, DEMO_STORE } from "../demo-data";
 import { defaultHours } from "../hours";
-import { RESERVED_SLUGS, slugify, updateStore } from "./stores";
+import { RESERVED_SLUGS, slugify, slugTaken, updateStore } from "./stores";
 
 export type NewStoreInput = {
   name: string;
@@ -29,7 +29,7 @@ export function checkAvailability(nameOrSlug: string, email: string): string {
   if (slug.length < 3) throw new HttpError(400, "Endereço (slug) muito curto.");
   if (RESERVED_SLUGS.has(slug)) throw new HttpError(400, "Este endereço é reservado. Escolha outro.");
   const d = db();
-  if (d.prepare("SELECT 1 FROM stores WHERE slug = ?").get(slug)) throw new HttpError(409, "Já existe uma loja com este endereço. Escolha outro.");
+  if (slugTaken(slug)) throw new HttpError(409, "Já existe uma loja com este endereço. Escolha outro.");
   if (d.prepare("SELECT 1 FROM users WHERE email = ?").get(email.trim())) throw new HttpError(409, "Já existe uma conta com este e-mail.");
   return slug;
 }
