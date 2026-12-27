@@ -93,6 +93,11 @@ export default function Page() {
         </li>
       </ul>
       <p>Não usamos cookies de publicidade, de rastreamento ou de terceiros.</p>
+      <p>
+        <strong>Estatísticas de acesso</strong>: nas páginas de venda e no cardápio de exemplo contamos visitas e cliques nos botões principais,
+        sem cookies e sem guardar o seu IP. Cada visitante vira um código que muda todo dia e não permite saber quem é. Guardamos só a página,
+        a origem da visita (por exemplo, Instagram ou Google) e o tipo de aparelho, por até 13 meses, para saber se a divulgação está funcionando.
+      </p>
 
       <h2>6. Por quanto tempo guardamos</h2>
       <ul>

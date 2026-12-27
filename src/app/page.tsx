@@ -12,6 +12,7 @@ import {
   Smartphone,
 } from "lucide-react";
 import { CommissionCalculator } from "@/components/landing/CommissionCalculator";
+import { Track } from "@/components/analytics/Track";
 import { SiteFooter } from "@/components/legal/SiteFooter";
 import { asaasLive } from "@/lib/asaas";
 import { BRAND } from "@/lib/brand";
@@ -93,6 +94,7 @@ export default function Home() {
 
   return (
     <div className="bg-white pb-20 text-stone-900 md:pb-0">
+      <Track page="/" demoSlug={BRAND.demoSlug} />
       {/* ---------- topo ---------- */}
       <header className="absolute inset-x-0 top-0 z-20">
         <div className="mx-auto flex max-w-6xl items-center justify-between px-5 py-5">

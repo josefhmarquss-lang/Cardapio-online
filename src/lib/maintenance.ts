@@ -1,5 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
+import { purgeOldEvents } from "./repo/analytics";
 import { db } from "./db";
 import { ORDER_RETENTION_DAYS } from "./legal";
 
@@ -61,6 +62,7 @@ async function runDaily() {
   try {
     const n = anonymizeOldOrders();
     purgeSessions();
+    purgeOldEvents();
     if (n) console.log(`[manutencao] ${n} pedido(s) com mais de ${ORDER_RETENTION_DAYS} dias anonimizados`);
   } catch (e) {
     console.error("[manutencao] ERRO na limpeza:", e);

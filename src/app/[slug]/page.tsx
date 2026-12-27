@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { MenuApp } from "@/components/menu/MenuApp";
+import { Track } from "@/components/analytics/Track";
+import { BRAND } from "@/lib/brand";
 import { storeThemeVars } from "@/lib/colors";
 import { isOpenNow } from "@/lib/hours";
 import { toPublicStore } from "@/lib/public-store";
@@ -44,6 +46,7 @@ export default async function StoreMenuPage(props: PageProps<"/[slug]">) {
   return (
     <div style={storeThemeVars(store)}>
       <meta name="theme-color" content={store.primary_color} />
+      {store.slug === BRAND.demoSlug && <Track page="demo" />}
       <MenuApp store={toPublicStore(store)} menu={menu} initialOpen={isOpenNow(store.opening_hours, store.open_mode, store.timezone)} />
     </div>
   );

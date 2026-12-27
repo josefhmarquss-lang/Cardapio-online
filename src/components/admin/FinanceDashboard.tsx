@@ -116,6 +116,9 @@ function Inner({ email, initial }: { email: string; initial: FinanceOverview }) 
             <Link href="/super" className="mb-2 inline-flex items-center gap-1 text-sm font-semibold text-stone-500 hover:text-stone-800">
               <ArrowLeft className="size-4" /> Estabelecimentos
             </Link>
+            <Link href="/super/acessos" className="mb-2 ml-4 inline-flex text-sm font-semibold text-stone-500 hover:text-stone-800">
+              Acessos do site
+            </Link>
             <h1 className="text-2xl font-extrabold tracking-tight">Financeiro</h1>
             <p className="text-sm text-stone-500">Clientes, pagamentos e quanto entrou. Atualizado em {new Date(data.generated_at).toLocaleString("pt-BR")}.</p>
           </div>

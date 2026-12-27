@@ -186,4 +186,17 @@ CREATE TABLE IF NOT EXISTS manual_payments (
   created_at  TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
 );
 CREATE INDEX IF NOT EXISTS idx_manual_payments_store ON manual_payments(store_id);
+
+-- Estatísticas de acesso das páginas de venda (sem cookies; visitante = hash diário que não identifica a pessoa).
+CREATE TABLE IF NOT EXISTS site_events (
+  id         INTEGER PRIMARY KEY AUTOINCREMENT,
+  day        TEXT NOT NULL,
+  kind       TEXT NOT NULL CHECK (kind IN ('view','click')),
+  name       TEXT NOT NULL,
+  source     TEXT NOT NULL DEFAULT 'Direto',
+  visitor    TEXT NOT NULL,
+  device     TEXT NOT NULL DEFAULT '',
+  created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
+);
+CREATE INDEX IF NOT EXISTS idx_site_events_day ON site_events(day);
 `;

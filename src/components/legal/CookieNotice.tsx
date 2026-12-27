@@ -28,7 +28,7 @@ export function CookieNotice() {
   return (
     <div role="region" aria-label="Aviso de cookies" className="fixed inset-x-3 bottom-3 z-50 mx-auto max-w-xl rounded-2xl bg-stone-900 p-4 text-sm text-stone-100 shadow-2xl sm:flex sm:items-center sm:gap-4">
       <p className="flex-1 leading-relaxed">
-        Usamos apenas cookies essenciais, para manter seu login e lembrar seus pedidos neste aparelho. Não usamos rastreamento nem anúncios.{" "}
+        Usamos apenas cookies essenciais, para manter seu login e lembrar seus pedidos neste aparelho. Não usamos cookies de rastreamento nem de anúncios; só contamos visitas de forma anônima.{" "}
         <a href="/privacidade" className="font-semibold text-orange-300 underline">
           Saiba mais
         </a>

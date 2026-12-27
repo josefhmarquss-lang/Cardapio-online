@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { SignupForm } from "@/components/SignupForm";
+import { Track } from "@/components/analytics/Track";
 import { SiteFooter } from "@/components/legal/SiteFooter";
 import { asaasConfigured, asaasProduction } from "@/lib/asaas";
 import { BRAND } from "@/lib/brand";
@@ -17,6 +18,7 @@ export default async function SignupPage(props: PageProps<"/assinar">) {
 
   return (
     <div className="min-h-dvh bg-stone-50">
+      <Track page="/assinar" />
       {asaasConfigured() && !asaasProduction() && (
         <div className="bg-amber-400 px-4 py-2 text-center text-sm font-bold text-amber-950">
           Ambiente de teste (sandbox do Asaas): os pagamentos não são reais.
