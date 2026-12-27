@@ -181,6 +181,20 @@ isso não está incluído.
   log avisa. Elas ficam no mesmo Volume: para se proteger da perda do Volume, baixe uma
   cópia de vez em quando.
 
+## Montar o cardápio por foto (IA)
+
+Em **Produtos → Importar por foto**, o dono tira foto do cardápio impresso (até 6
+páginas). O Claude (API da Anthropic) lê nomes, descrições, preços e tamanhos, o dono
+revisa e edita na tela, e o sistema cria as categorias e os produtos (tamanhos viram a
+opção "Tamanho"). As fotos dos produtos são adicionadas depois, uma a uma.
+
+- Ative colocando `ANTHROPIC_API_KEY` nas variáveis (sem ela, o botão não aparece).
+  Chave em https://platform.claude.com (conta separada do claude.ai).
+- Modelo padrão `claude-opus-5-6` (troque com `MENU_IMPORT_MODEL`). Custo aproximado:
+  alguns centavos de dólar por cardápio.
+- Limite: 6 leituras por hora e 15 por dia por loja; respeita o limite de produtos do plano.
+- As fotos não são guardadas; vão só para a leitura.
+
 ## LGPD e documentos legais
 
 - Páginas `/termos`, `/privacidade` e `/reembolso`, com links no rodapé, no login e no cadastro.

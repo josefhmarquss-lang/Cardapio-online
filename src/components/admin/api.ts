@@ -18,7 +18,7 @@ export async function api<T = unknown>(url: string, method = "GET", body?: unkno
 }
 
 /** Reduz a imagem no navegador antes do envio (carregamento mais rápido do cardápio). */
-async function shrink(file: File, maxSide: number): Promise<Blob> {
+export async function shrink(file: File, maxSide: number): Promise<Blob> {
   if (file.type === "image/gif") return file;
   const bmp = await createImageBitmap(file).catch(() => null);
   if (!bmp) return file;

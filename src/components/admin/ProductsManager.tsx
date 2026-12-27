@@ -7,9 +7,18 @@ import { money } from "@/lib/format";
 import type { Category, Product } from "@/lib/types";
 import { api } from "./api";
 import { ProductEditor, type ProductDraft } from "./ProductEditor";
+import { MenuImporter } from "./MenuImporter";
 import { Empty, PageHeader, Toggle, useToast } from "./ui";
 
-export function ProductsManager({ initialCategories, initialProducts }: { initialCategories: Category[]; initialProducts: Product[] }) {
+export function ProductsManager({
+  initialCategories,
+  initialProducts,
+  importEnabled = false,
+}: {
+  initialCategories: Category[];
+  initialProducts: Product[];
+  importEnabled?: boolean;
+}) {
   const [categories] = useState(initialCategories);
   const [products, setProducts] = useState(initialProducts);
   const [editing, setEditing] = useState<ProductDraft | null>(null);
@@ -74,8 +83,17 @@ export function ProductsManager({ initialCategories, initialProducts }: { initia
     return (
       <div>
         <PageHeader title="Produtos" />
-        <Empty icon={Pizza} title="Crie uma categoria primeiro" text="Os produtos ficam organizados em categorias (ex.: Pizzas, Bebidas, Sobremesas).">
-          <Link href="/admin/categorias" className="btn-primary">
+        <Empty
+          icon={Pizza}
+          title="Crie uma categoria primeiro"
+          text={
+            importEnabled
+              ? "Ou tire uma foto do seu cardápio impresso: a gente monta as categorias e os produtos com os preços para você."
+              : "Os produtos ficam organizados em categorias (ex.: Pizzas, Bebidas, Sobremesas)."
+          }
+        >
+          <MenuImporter enabled={importEnabled} primary />
+          <Link href="/admin/categorias" className={importEnabled ? "btn-outline" : "btn-primary"}>
             <Plus className="size-4" /> Criar categoria
           </Link>
         </Empty>
@@ -97,9 +115,12 @@ export function ProductsManager({ initialCategories, initialProducts }: { initia
   return (
     <div>
       <PageHeader title="Produtos" description={`${products.length} produtos cadastrados. Alterações aparecem no cardápio na hora.`}>
-        <button className="btn-primary" onClick={() => setEditing(newDraft())}>
-          <Plus className="size-4" /> Novo produto
-        </button>
+        <div className="flex flex-wrap gap-2">
+          <MenuImporter enabled={importEnabled} />
+          <button className="btn-primary" onClick={() => setEditing(newDraft())}>
+            <Plus className="size-4" /> Novo produto
+          </button>
+        </div>
       </PageHeader>
 
       <div className="mb-5 flex flex-col gap-3 sm:flex-row sm:items-center">

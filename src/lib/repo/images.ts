@@ -5,7 +5,7 @@ import { HttpError } from "../errors";
 export const MAX_IMAGE_BYTES = 4 * 1024 * 1024;
 
 /** Detecta o tipo real pelo conteúdo (não confia na extensão nem no Content-Type enviado). */
-function sniff(buf: Buffer): string | null {
+export function sniffImage(buf: Buffer): string | null {
   if (buf.length < 12) return null;
   if (buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff) return "image/jpeg";
   if (buf.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]))) return "image/png";
@@ -16,7 +16,7 @@ function sniff(buf: Buffer): string | null {
 
 export function saveImage(storeId: number, buf: Buffer): string {
   if (buf.length > MAX_IMAGE_BYTES) throw new HttpError(413, "Imagem muito grande (máx. 4 MB).");
-  const mime = sniff(buf);
+  const mime = sniffImage(buf);
   if (!mime) throw new HttpError(415, "Formato não suportado. Envie JPG, PNG, WEBP ou GIF.");
   const id = crypto.randomBytes(16).toString("hex");
   db().prepare("INSERT INTO images (id, store_id, mime, data, size) VALUES (?, ?, ?, ?, ?)").run(id, storeId, mime, buf, buf.length);

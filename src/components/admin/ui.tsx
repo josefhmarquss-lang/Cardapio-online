@@ -229,7 +229,7 @@ export function Empty({ icon: Icon, title, text, children }: { icon: React.Eleme
       </div>
       <h3 className="mt-4 font-bold text-stone-900">{title}</h3>
       {text && <p className="mt-1 max-w-sm text-sm text-stone-500">{text}</p>}
-      {children && <div className="mt-5">{children}</div>}
+      {children && <div className="mt-5 flex flex-wrap justify-center gap-2">{children}</div>}
     </div>
   );
 }
