@@ -8,9 +8,11 @@ import { whatsappNumber } from "@/lib/format";
 export const metadata: Metadata = { title: `Entrar — ${BRAND.name}`, robots: { index: false } };
 export const dynamic = "force-dynamic";
 
-export default async function LoginPage() {
+export default async function LoginPage(props: PageProps<"/admin/login">) {
+  const sp = await props.searchParams;
+  const other = sp.conta === "plataforma" || sp.outra !== undefined;
   const user = await getSessionUser();
-  if (user) redirect(user.role === "superadmin" ? "/super" : "/admin");
+  if (user && !other) redirect(user.role === "superadmin" ? "/super" : "/admin");
   return (
     <div className="grid min-h-dvh lg:grid-cols-2">
       <div className="relative hidden overflow-hidden bg-stone-950 lg:block">
@@ -36,6 +38,11 @@ export default async function LoginPage() {
           </a>
           <h1 className="text-3xl font-extrabold tracking-tight">Entrar no painel</h1>
           <p className="mt-2 text-sm text-stone-500">Use o e-mail e a senha que você recebeu ao contratar o serviço.</p>
+          {user && other && (
+            <p className="mt-5 rounded-xl bg-amber-50 p-3 text-sm text-amber-900 ring-1 ring-amber-200">
+              Você está conectado como <strong>{user.email.endsWith(".invalid") ? "dono de uma loja" : user.email}</strong>. Para abrir a plataforma, entre com a conta da plataforma.
+            </p>
+          )}
           <LoginForm supportWhatsapp={BRAND.salesWhatsapp ? whatsappNumber(BRAND.salesWhatsapp) : ""} />
           <p className="mt-10 text-center text-xs text-stone-500">
             <a href="/termos" className="hover:underline">Termos de Uso</a> ·{" "}
