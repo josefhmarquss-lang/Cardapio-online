@@ -1,6 +1,6 @@
 "use client";
 
-import { AlertTriangle, ExternalLink, KeyRound, LayoutDashboard, Loader2, Plus, Power, Store, Trash2, UserPlus } from "lucide-react";
+import { AlertTriangle, Check, ExternalLink, MessageCircle, KeyRound, LayoutDashboard, Loader2, Plus, Power, Store, Trash2, UserPlus } from "lucide-react";
 import { useState } from "react";
 import { billingState, formatYmd } from "@/lib/billing-state";
 import { PLANS, type PlanId } from "@/lib/plans";
@@ -48,6 +48,102 @@ function BillingBadge({ r }: { r: Row }) {
   );
 }
 
+type ResetRow = { id: number; created_at: string; store_id: number; store_name: string; store_slug: string; whatsapp: string; email: string; owner_name: string };
+
+/** Senha fácil de ditar e digitar (sem letras parecidas como l/1, O/0). */
+function newPassword() {
+  const chars = "abcdefghjkmnpqrstuvwxyz23456789";
+  const r = crypto.getRandomValues(new Uint32Array(8));
+  return "cp" + Array.from(r, (n) => chars[n % chars.length]).join("");
+}
+
+function waNumber(v: string) {
+  const d = v.replace(/\D/g, "");
+  return d.length >= 10 && d.length <= 11 ? `55${d}` : d;
+}
+
+function ResetRequests({ initial, onDone }: { initial: ResetRow[]; onDone: () => void }) {
+  const [rows, setRows] = useState(initial);
+  const [done, setDone] = useState<Record<number, { password: string; link: string }>>({});
+  const [busy, setBusy] = useState<number | null>(null);
+  const toast = useToast();
+  if (!rows.length) return null;
+
+  async function reset(r: ResetRow) {
+    if (!window.confirm(`Criar uma senha nova para ${r.store_name} (${r.email})? A senha antiga deixa de funcionar.`)) return;
+    setBusy(r.id);
+    try {
+      const password = newPassword();
+      await api(`/api/super/stores/${r.store_id}`, "PATCH", { new_password: password });
+      const msg = `Olá${r.owner_name ? `, ${r.owner_name.split(" ")[0]}` : ""}! Aqui é do suporte do Cardápio Pronto.\nSua senha do painel foi redefinida.\n\nPainel: ${window.location.origin}/admin/login\nE-mail: ${r.email}\nNova senha: ${password}\n\nDepois de entrar, você pode trocar a senha em "Minha conta".`;
+      setDone((d) => ({ ...d, [r.id]: { password, link: r.whatsapp ? `https://wa.me/${waNumber(r.whatsapp)}?text=${encodeURIComponent(msg)}` : "" } }));
+      toast("ok", "Senha nova criada. Agora envie para o cliente.");
+      onDone();
+    } catch (err) {
+      toast("error", err instanceof Error ? err.message : "Erro.");
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  async function dismiss(r: ResetRow) {
+    try {
+      await api(`/api/super/stores/${r.store_id}`, "PATCH", { resolve_reset: true });
+      setRows((l) => l.filter((x) => x.id !== r.id));
+    } catch (err) {
+      toast("error", err instanceof Error ? err.message : "Erro.");
+    }
+  }
+
+  return (
+    <div className="mb-6 rounded-2xl border border-orange-300 bg-orange-50 p-4 text-sm text-orange-950">
+      <p className="mb-3 flex items-center gap-2 font-bold">
+        <KeyRound className="size-4" /> {rows.length === 1 ? "1 pedido de nova senha" : `${rows.length} pedidos de nova senha`}
+      </p>
+      <ul className="space-y-2">
+        {rows.map((r) => {
+          const ok = done[r.id];
+          return (
+            <li key={r.id} className="flex flex-wrap items-center gap-2 rounded-xl bg-white p-3">
+              <div className="min-w-0 flex-1">
+                <p className="font-bold">{r.store_name}</p>
+                <p className="truncate text-xs text-stone-500">
+                  {r.email} · pedido em {new Date(r.created_at).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}
+                </p>
+                {ok && (
+                  <p className="mt-1 text-xs">
+                    Nova senha: <strong className="font-mono">{ok.password}</strong>
+                  </p>
+                )}
+              </div>
+              {ok ? (
+                <>
+                  {ok.link ? (
+                    <a href={ok.link} target="_blank" rel="noopener noreferrer" className="btn-primary bg-emerald-600 hover:bg-emerald-700" onClick={() => setRows((l) => l.filter((x) => x.id !== r.id))}>
+                      <MessageCircle className="size-4" /> Enviar no WhatsApp
+                    </a>
+                  ) : (
+                    <span className="text-xs text-stone-500">Loja sem WhatsApp: envie a senha por outro meio.</span>
+                  )}
+                </>
+              ) : (
+                <>
+                  <button className="btn-primary" disabled={busy === r.id} onClick={() => reset(r)}>
+                    {busy === r.id ? <Loader2 className="size-4 animate-spin" /> : <KeyRound className="size-4" />} Criar nova senha
+                  </button>
+                  <button className="btn-ghost px-2.5" title="Já resolvi" onClick={() => dismiss(r)}>
+                    <Check className="size-4" />
+                  </button>
+                </>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  );
+}
+
 type AdminRow = { id: number; email: string; name: string; created_at: string };
 
 type Payments = { status: "production" | "sandbox" | "off"; homeButtons: boolean };
@@ -75,7 +171,7 @@ function SummaryTiles({ s }: { s: Summary }) {
   );
 }
 
-export function SuperDashboard(props: { summary: Summary; email: string; myId: number; initial: Row[]; admins: AdminRow[]; payments: Payments }) {
+export function SuperDashboard(props: { summary: Summary; email: string; myId: number; initial: Row[]; admins: AdminRow[]; payments: Payments; resets: ResetRow[] }) {
   return (
     <ToastProvider>
       <Inner {...props} />
@@ -83,7 +179,7 @@ export function SuperDashboard(props: { summary: Summary; email: string; myId: n
   );
 }
 
-function Inner({ summary, myId, initial, admins, payments }: { summary: Summary; email: string; myId: number; initial: Row[]; admins: AdminRow[]; payments: Payments }) {
+function Inner({ summary, myId, initial, admins, payments, resets }: { summary: Summary; email: string; myId: number; initial: Row[]; admins: AdminRow[]; payments: Payments; resets: ResetRow[] }) {
   const [rows, setRows] = useState(initial);
   const [form, setForm] = useState({ name: "", slug: "", owner_name: "", owner_email: "", owner_password: "", whatsapp: "", template: "blank" as "blank" | "pizzaria", plan: "profissional" as PlanId });
   const [slugTouched, setSlugTouched] = useState(false);
@@ -217,6 +313,7 @@ function Inner({ summary, myId, initial, admins, payments }: { summary: Summary;
     <>
         <PageHeader title="Estabelecimentos" description="Cadastre clientes e entregue o acesso ao painel de cada loja." />
         <SummaryTiles s={summary} />
+        <ResetRequests initial={resets} onDone={() => {}} />
         <div
           className={`mb-6 rounded-2xl border px-4 py-3 text-sm ${
             payments.status === "production" ? "border-emerald-200 bg-emerald-50 text-emerald-900" : payments.status === "sandbox" ? "border-amber-200 bg-amber-50 text-amber-900" : "border-stone-200 bg-white text-stone-700"

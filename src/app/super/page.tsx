@@ -4,6 +4,7 @@ import { asaasLive, asaasStatus } from "@/lib/asaas";
 import { requireSuperadminPage } from "@/lib/auth";
 import { analyticsOverview } from "@/lib/repo/analytics";
 import { financeOverview } from "@/lib/repo/finance";
+import { listOpenResetRequests } from "@/lib/repo/password-reset";
 import { listStoresOverview, listSuperadmins } from "@/lib/repo/platform";
 
 export const metadata: Metadata = { title: "Plataforma — Estabelecimentos", robots: { index: false } };
@@ -22,5 +23,5 @@ export default async function SuperPage() {
     visitors7: week.visitors,
     signups7: week.signups,
   };
-  return <SuperDashboard summary={summary} email={user.email} myId={user.id} initial={listStoresOverview()} admins={listSuperadmins()} payments={{ status: asaasStatus(), homeButtons: asaasLive() }} />;
+  return <SuperDashboard summary={summary} email={user.email} myId={user.id} initial={listStoresOverview()} admins={listSuperadmins()} payments={{ status: asaasStatus(), homeButtons: asaasLive() }} resets={listOpenResetRequests()} />;
 }

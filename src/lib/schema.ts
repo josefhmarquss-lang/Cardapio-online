@@ -216,6 +216,15 @@ CREATE TABLE IF NOT EXISTS push_subscriptions (
 );
 CREATE INDEX IF NOT EXISTS idx_push_store ON push_subscriptions(store_id);
 
+-- Pedidos de nova senha feitos na tela de login (o suporte redefine e avisa o cliente).
+CREATE TABLE IF NOT EXISTS password_reset_requests (
+  id          INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id     INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  created_at  TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+  resolved_at TEXT
+);
+CREATE INDEX IF NOT EXISTS idx_reset_open ON password_reset_requests(resolved_at);
+
 CREATE TABLE IF NOT EXISTS store_slug_aliases (
   old_slug   TEXT PRIMARY KEY,
   store_id   INTEGER NOT NULL REFERENCES stores(id) ON DELETE CASCADE,
