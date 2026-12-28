@@ -124,6 +124,7 @@ export const RESERVED_SLUGS = new Set([
   "cadastro",
   "entrar",
   "planos",
+  "plataforma",
 ]);
 
 /** Endereço curto e limpo: só letras minúsculas e números (ex.: "Brasa & Massa" → "brasaemassa"). */

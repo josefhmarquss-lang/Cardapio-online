@@ -158,10 +158,10 @@ export async function requireOwnerPage(): Promise<{ user: SessionUser; storeId: 
 
 export async function requireSuperadminPage(): Promise<SessionUser> {
   const user = await getSessionUser();
-  if (!user) redirect("/admin/login");
-  // Conectado como dono de uma loja (ex.: depois de abrir o painel de um cliente):
-  // mostra o login para entrar com a conta da plataforma, em vez de abrir a loja.
-  if (user.role !== "superadmin") redirect("/admin/login?conta=plataforma");
+  // Login próprio da plataforma (separado do login dos donos de loja).
+  // Conectado como dono de uma loja (ex.: depois de abrir o painel de um cliente),
+  // também cai nele, com um aviso, em vez de abrir a loja.
+  if (!user || user.role !== "superadmin") redirect("/plataforma");
   return user;
 }
 

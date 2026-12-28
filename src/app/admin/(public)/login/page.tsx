@@ -10,7 +10,7 @@ export const dynamic = "force-dynamic";
 
 export default async function LoginPage(props: PageProps<"/admin/login">) {
   const sp = await props.searchParams;
-  const other = sp.conta === "plataforma" || sp.outra !== undefined;
+  const other = sp.outra !== undefined;
   const user = await getSessionUser();
   if (user && !other) redirect(user.role === "superadmin" ? "/super" : "/admin");
   return (
@@ -40,7 +40,7 @@ export default async function LoginPage(props: PageProps<"/admin/login">) {
           <p className="mt-2 text-sm text-stone-500">Use o e-mail e a senha que você recebeu ao contratar o serviço.</p>
           {user && other && (
             <p className="mt-5 rounded-xl bg-amber-50 p-3 text-sm text-amber-900 ring-1 ring-amber-200">
-              Você está conectado como <strong>{user.email.endsWith(".invalid") ? "dono de uma loja" : user.email}</strong>. Para abrir a plataforma, entre com a conta da plataforma.
+              Você está conectado como <strong>{user.email.endsWith(".invalid") ? "dono de uma loja" : user.email}</strong>. Entre com outra conta abaixo.
             </p>
           )}
           <LoginForm supportWhatsapp={BRAND.salesWhatsapp ? whatsappNumber(BRAND.salesWhatsapp) : ""} />

@@ -3,7 +3,7 @@
 import { CheckCircle2, Eye, EyeOff, KeyRound, Loader2, Lock, Mail, MessageCircle } from "lucide-react";
 import { useState } from "react";
 
-export function LoginForm({ supportWhatsapp = "" }: { supportWhatsapp?: string }) {
+export function LoginForm({ supportWhatsapp = "", area = "store" }: { supportWhatsapp?: string; area?: "store" | "super" }) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [show, setShow] = useState(false);
@@ -18,7 +18,7 @@ export function LoginForm({ supportWhatsapp = "" }: { supportWhatsapp?: string }
       const res = await fetch("/api/auth/login", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, password }),
+        body: JSON.stringify({ email, password, area }),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error || "Não foi possível entrar.");
@@ -65,7 +65,7 @@ export function LoginForm({ supportWhatsapp = "" }: { supportWhatsapp?: string }
       <button className="btn-primary w-full py-3 text-[15px]" disabled={busy}>
         {busy && <Loader2 className="size-4 animate-spin" />} Entrar
       </button>
-      <ForgotPassword email={email} supportWhatsapp={supportWhatsapp} />
+      {area === "store" && <ForgotPassword email={email} supportWhatsapp={supportWhatsapp} />}
     </form>
   );
 }

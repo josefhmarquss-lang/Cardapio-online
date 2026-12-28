@@ -13,7 +13,7 @@ const TABS = [
 
 async function logout() {
   await fetch("/api/auth/logout", { method: "POST" });
-  window.location.href = "/admin/login";
+  window.location.href = "/plataforma";
 }
 
 /** Moldura do painel do dono da plataforma: topo com abas no computador e barra de abas embaixo no celular. */
