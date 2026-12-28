@@ -216,6 +216,17 @@ CREATE TABLE IF NOT EXISTS push_subscriptions (
 );
 CREATE INDEX IF NOT EXISTS idx_push_store ON push_subscriptions(store_id);
 
+-- Aparelhos do dono da plataforma (superadmin) que recebem aviso de conta nova e pagamento.
+CREATE TABLE IF NOT EXISTS super_push_subscriptions (
+  id         INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id    INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  endpoint   TEXT NOT NULL UNIQUE,
+  p256dh     TEXT NOT NULL,
+  auth       TEXT NOT NULL,
+  device     TEXT NOT NULL DEFAULT '',
+  created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
+);
+
 -- Pedidos de nova senha feitos na tela de login (o suporte redefine e avisa o cliente).
 CREATE TABLE IF NOT EXISTS password_reset_requests (
   id          INTEGER PRIMARY KEY AUTOINCREMENT,

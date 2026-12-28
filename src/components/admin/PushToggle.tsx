@@ -16,7 +16,7 @@ const isIos = () => /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.
 const isStandalone = () => window.matchMedia("(display-mode: standalone)").matches || (navigator as unknown as { standalone?: boolean }).standalone === true;
 
 /** Liga/desliga as notificações de pedido novo neste aparelho. */
-export function usePush() {
+export function usePush(apiBase = "/api/admin/push") {
   const [state, setState] = useState<State>("loading");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -46,11 +46,11 @@ export function usePush() {
       }
       const reg = await navigator.serviceWorker.register("/sw.js", { scope: "/" });
       await navigator.serviceWorker.ready;
-      const { publicKey } = await api<{ publicKey: string }>("/api/admin/push");
+      const { publicKey } = await api<{ publicKey: string }>(apiBase);
       const sub =
         (await reg.pushManager.getSubscription()) ??
         (await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64ToBytes(publicKey) }));
-      await api("/api/admin/push", "POST", { subscription: sub.toJSON(), test: true });
+      await api(apiBase, "POST", { subscription: sub.toJSON(), test: true });
       setState("on");
     } catch (e) {
       setError(e instanceof Error ? e.message : "Não foi possível ativar.");
@@ -65,7 +65,7 @@ export function usePush() {
       const reg = await navigator.serviceWorker.getRegistration("/");
       const sub = await reg?.pushManager.getSubscription();
       if (sub) {
-        await api("/api/admin/push", "DELETE", { endpoint: sub.endpoint }).catch(() => {});
+        await api(apiBase, "DELETE", { endpoint: sub.endpoint }).catch(() => {});
         await sub.unsubscribe();
       }
       setState("off");
@@ -153,6 +153,27 @@ export function PushMenuItem() {
     >
       {p.busy ? <Loader2 className="size-[18px] animate-spin" /> : <BellRing className={`size-[18px] ${p.state === "on" ? "text-emerald-400" : ""}`} />}
       {label}
+    </button>
+  );
+}
+
+/** Sino no topo do painel da plataforma: avisos de conta nova e pagamento. */
+export function SuperPushButton() {
+  const p = usePush("/api/super/push");
+  if (p.state === "loading" || p.state === "unsupported") return null;
+  const on = p.state === "on";
+  const title =
+    on ? "Avisos ligados (toque para desligar)" : p.state === "denied" ? "Notificações bloqueadas neste navegador" : p.state === "needs-install" ? "No iPhone, adicione o site à Tela de Início para receber avisos" : "Ligar avisos de conta nova e pagamento";
+  return (
+    <button
+      onClick={() => (on ? p.disable() : p.state === "off" ? p.enable() : alert(title))}
+      disabled={p.busy}
+      title={title}
+      aria-label={title}
+      className={`btn px-2.5 ${on ? "text-emerald-400 hover:bg-white/10" : "bg-orange-600 text-white hover:bg-orange-700"}`}
+    >
+      {p.busy ? <Loader2 className="size-4 animate-spin" /> : <BellRing className="size-4" />}
+      <span className="hidden sm:inline">{on ? "Avisos ligados" : "Ligar avisos"}</span>
     </button>
   );
 }

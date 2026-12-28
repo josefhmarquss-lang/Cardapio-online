@@ -1,4 +1,5 @@
 import "server-only";
+import { notifySuper } from "../push";
 import { asaas, asaasConfigured, OPEN_STATUSES, PAID_STATUSES, type AsaasPayment } from "../asaas";
 import { addDays, addMonths, billingState, maxYmd, todayYmd, type BillingInfo } from "../billing-state";
 import { db } from "../db";
@@ -89,7 +90,23 @@ export async function syncBilling(storeId: number): Promise<BillingRow> {
               updated_at = strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE store_id = ?`,
     )
     .run(paidUntil, open ? JSON.stringify(toSummary(open)) : null, JSON.stringify(payments.slice(0, 12).map(toSummary)), new Date().toISOString(), storeId);
+  announcePayments(storeId, payments);
   return getBilling(storeId);
+}
+
+/** Avisa o dono da plataforma uma única vez por pagamento recebido (só os dos últimos dias). */
+function announcePayments(storeId: number, payments: AsaasPayment[]) {
+  const recent = Date.now() - 3 * 24 * 60 * 60_000;
+  for (const p of payments) {
+    if (!PAID_STATUSES.has(p.status)) continue;
+    const paidAt = p.clientPaymentDate || p.paymentDate || p.dueDate;
+    if (!paidAt || new Date(paidAt + "T12:00:00Z").getTime() < recent) continue;
+    const first = db().prepare("INSERT OR IGNORE INTO app_kv (k, v) VALUES (?, ?)").run(`pago:${p.id}`, new Date().toISOString()).changes > 0;
+    if (!first) continue;
+    const store = db().prepare("SELECT name, slug FROM stores WHERE id = ?").get(storeId) as { name: string; slug: string } | undefined;
+    const value = `R$ ${p.value.toFixed(2).replace(".", ",")}`;
+    void notifySuper({ title: `💰 Pagamento recebido: ${value}`, body: `${store?.name ?? "Loja"} pagou a assinatura.`, url: "/super/financeiro", tag: `pago-${p.id}` });
+  }
 }
 
 /** Sincroniza se os dados estiverem mais velhos que `maxAgeMs` (erros do Asaas não derrubam a página). */

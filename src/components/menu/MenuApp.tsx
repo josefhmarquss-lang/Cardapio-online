@@ -118,7 +118,6 @@ export function MenuApp({
   const featured = menu.flatMap((c) => c.products).filter((p) => p.is_featured && p.is_available);
   const fontClass = `font-store-${store.font_style}`;
 
-  const minOrder = store.min_order_cents > 0 ? `Pedido mín. ${money(store.min_order_cents)}` : "";
 
   return (
     <div className="min-h-dvh bg-page pb-28 text-ink-main">
@@ -130,16 +129,16 @@ export function MenuApp({
 
       {/* ---------- capa ---------- */}
       <header className="relative">
-        <div className="relative h-48 w-full overflow-hidden bg-brand sm:h-64 lg:h-80">
+        <div className="relative h-44 w-full overflow-hidden bg-brand sm:h-64 lg:h-80">
           {store.banner_url && (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={store.banner_url} alt="" className="h-full w-full scale-105 object-cover" fetchPriority="high" />
+            <img src={store.banner_url} alt="" className="h-full w-full object-cover" fetchPriority="high" />
           )}
-          <div className="absolute inset-0 bg-gradient-to-b from-black/25 via-transparent to-black/45" />
+          <div className="absolute inset-0 bg-gradient-to-t from-black/55 via-black/10 to-black/20" />
         </div>
         <div className="mx-auto max-w-5xl px-4">
-          <div className="relative -mt-16 rounded-[28px] bg-card px-5 pb-5 pt-14 text-center shadow-[0_18px_50px_-20px_rgba(0,0,0,.35)] ring-1 ring-line sm:-mt-24 sm:flex sm:items-center sm:gap-6 sm:p-7 sm:text-left">
-            <div className="absolute -top-12 left-1/2 size-24 -translate-x-1/2 overflow-hidden rounded-full bg-white shadow-xl ring-4 ring-card sm:static sm:size-28 sm:translate-x-0">
+          <div className="relative -mt-14 flex flex-col gap-4 rounded-3xl bg-card p-5 shadow-xl shadow-black/5 ring-1 ring-line sm:-mt-20 sm:flex-row sm:items-center sm:p-6">
+            <div className="-mt-14 size-24 shrink-0 overflow-hidden rounded-full border-4 border-card bg-white shadow-lg sm:mt-0 sm:size-28">
               {store.logo_url ? (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img src={store.logo_url} alt={`Logo ${store.name}`} className="h-full w-full object-cover" />
@@ -147,59 +146,38 @@ export function MenuApp({
                 <div className="grid h-full w-full place-items-center bg-brand text-3xl font-black text-brand-fg">{store.name.slice(0, 1)}</div>
               )}
             </div>
-            <button
-              onClick={() => setInfoOpen(true)}
-              aria-label="Informações da loja"
-              className="absolute right-3 top-3 grid size-10 place-items-center rounded-full bg-page text-ink-main ring-1 ring-line transition hover:bg-black/5 sm:hidden"
-            >
-              <Info className="size-5" />
-            </button>
             <div className="min-w-0 flex-1">
-              <h1 className={`${fontClass} text-[1.9rem] font-bold leading-tight tracking-tight sm:text-4xl`}>{store.name}</h1>
-              {store.tagline && <p className="mx-auto mt-1 max-w-md text-[14px] leading-snug text-ink-soft sm:mx-0 sm:text-base">{store.tagline}</p>}
-              <div className="mt-4 flex flex-wrap items-center justify-center gap-1.5 text-[12.5px] font-medium sm:justify-start">
+              <h1 className={`${fontClass} text-[1.75rem] font-bold leading-tight sm:text-4xl`}>{store.name}</h1>
+              {store.tagline && <p className="mt-1 text-sm text-ink-soft sm:text-base">{store.tagline}</p>}
+              <div className="mt-3 flex flex-wrap items-center gap-2 text-[13px]">
                 <span
-                  className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 font-semibold ${
-                    isOpen ? "bg-emerald-500/15 text-emerald-700" : "bg-stone-500/15 text-stone-600"
+                  className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 font-semibold ${
+                    isOpen ? "bg-emerald-100 text-emerald-800" : "bg-stone-200 text-stone-700"
                   }`}
                 >
-                  <span className="relative flex size-2">
-                    {isOpen && <span className="absolute inline-flex size-full animate-ping rounded-full bg-emerald-500 opacity-60" />}
-                    <span className={`relative inline-flex size-2 rounded-full ${isOpen ? "bg-emerald-500" : "bg-stone-500"}`} />
-                  </span>
+                  <span className={`size-2 rounded-full ${isOpen ? "bg-emerald-500" : "bg-stone-500"}`} />
                   {isOpen ? "Aberto agora" : "Fechado"}
                 </span>
                 {store.open_mode === "auto" && (
-                  <span className="inline-flex items-center gap-1.5 rounded-full bg-page px-3 py-1.5 text-ink-soft ring-1 ring-line">
+                  <span className="inline-flex items-center gap-1 text-ink-soft">
                     <Clock className="size-3.5" /> {todayHoursLabel(store.opening_hours, store.timezone)}
                   </span>
                 )}
                 {store.delivery_enabled && store.delivery_time && (
-                  <span className="inline-flex items-center gap-1.5 rounded-full bg-page px-3 py-1.5 text-ink-soft ring-1 ring-line">
+                  <span className="inline-flex items-center gap-1 text-ink-soft">
                     <Bike className="size-3.5" /> {store.delivery_time}
                   </span>
                 )}
                 {store.pickup_enabled && (
-                  <span className="inline-flex items-center gap-1.5 rounded-full bg-page px-3 py-1.5 text-ink-soft ring-1 ring-line">
+                  <span className="inline-flex items-center gap-1 text-ink-soft">
                     <StoreIcon className="size-3.5" /> Retirada
                   </span>
                 )}
-                {minOrder && <span className="inline-flex items-center gap-1.5 rounded-full bg-page px-3 py-1.5 text-ink-soft ring-1 ring-line">{minOrder}</span>}
               </div>
-              {store.address_street && (
-                <button onClick={() => setInfoOpen(true)} className="mt-3 inline-flex max-w-full items-center gap-1 text-[13px] text-ink-soft underline-offset-2 hover:underline sm:hidden">
-                  <MapPin className="size-3.5 shrink-0" />
-                  <span className="truncate">
-                    {store.address_neighborhood || store.address_street}
-                    {store.address_city && `, ${store.address_city}`}
-                  </span>
-                  <ChevronRight className="size-3.5 shrink-0" />
-                </button>
-              )}
             </div>
             <button
               onClick={() => setInfoOpen(true)}
-              className="hidden items-center justify-between gap-2 rounded-2xl border border-line px-4 py-3 text-left text-sm transition hover:bg-black/[.03] sm:flex sm:w-64"
+              className="flex items-center justify-between gap-2 rounded-2xl border border-line px-4 py-3 text-left text-sm transition hover:bg-black/[.03] sm:w-64"
             >
               <span className="min-w-0">
                 <span className="flex items-center gap-1.5 font-semibold">

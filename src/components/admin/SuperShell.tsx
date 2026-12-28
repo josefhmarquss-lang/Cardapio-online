@@ -4,6 +4,7 @@ import { BarChart3, Eye, LogOut, Store } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { BRAND } from "@/lib/brand";
+import { SuperPushButton } from "./PushToggle";
 
 const TABS = [
   { href: "/super", label: "Lojas", icon: Store },
@@ -42,6 +43,7 @@ export function SuperShell({ email, children }: { email: string; children: React
           </nav>
           <div className="flex items-center gap-2 text-sm">
             <span className="hidden max-w-48 truncate text-stone-400 lg:inline">{email}</span>
+            <SuperPushButton />
             <button className="btn px-2.5 text-stone-300 hover:bg-white/10" onClick={logout} aria-label="Sair">
               <LogOut className="size-4" /> <span className="hidden sm:inline">Sair</span>
             </button>

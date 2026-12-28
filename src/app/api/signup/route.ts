@@ -3,7 +3,8 @@ import { createSession } from "@/lib/auth";
 import { isValidCpfCnpj } from "@/lib/cpf";
 import { onlyDigits } from "@/lib/format";
 import { clientIp, json, rateLimit, readJson, route } from "@/lib/http";
-import { PLAN_IDS, type PlanId } from "@/lib/plans";
+import { PLAN_IDS, PLANS, type PlanId } from "@/lib/plans";
+import { notifySuper } from "@/lib/push";
 import { signupStore } from "@/lib/repo/billing";
 import { passwordSchema } from "@/lib/validation";
 import { db } from "@/lib/db";
@@ -39,5 +40,11 @@ export const POST = route(async (req) => {
     .prepare("INSERT INTO consents (user_id, document, version, ip) VALUES (?, 'termos+privacidade', ?, ?)")
     .run(owner.id, LEGAL_VERSION, clientIp(req));
   await createSession(owner.id);
+  void notifySuper({
+    title: "🎉 Nova conta criada",
+    body: `${input.store_name} · plano ${PLANS[input.plan].name} · começou o teste grátis`,
+    url: "/super",
+    tag: `conta-${storeId}`,
+  });
   return json({ ok: true, redirect: "/admin?bemvindo=1" }, { status: 201 });
 });

@@ -77,3 +77,51 @@ export async function notifyStore(storeId: number, payload: { title: string; bod
     console.error("[push] erro:", e);
   }
 }
+
+// ---------------- avisos para o dono da plataforma ----------------
+
+export function saveSuperPush(userId: number, sub: PushSub, device: string) {
+  db()
+    .prepare(
+      `INSERT INTO super_push_subscriptions (user_id, endpoint, p256dh, auth, device) VALUES (?, ?, ?, ?, ?)
+       ON CONFLICT(endpoint) DO UPDATE SET user_id = excluded.user_id, p256dh = excluded.p256dh, auth = excluded.auth, device = excluded.device`,
+    )
+    .run(userId, sub.endpoint, sub.keys.p256dh, sub.keys.auth, device.slice(0, 80));
+}
+
+export function deleteSuperPush(endpoint: string) {
+  db().prepare("DELETE FROM super_push_subscriptions WHERE endpoint = ?").run(endpoint);
+}
+
+export function countSuperPush(): number {
+  return (db().prepare("SELECT COUNT(*) n FROM super_push_subscriptions").get() as { n: number }).n;
+}
+
+/** Conta nova, pagamento recebido etc. Nunca lança erro (não pode atrapalhar o cadastro nem a cobrança). */
+export async function notifySuper(payload: { title: string; body: string; url: string; tag?: string }) {
+  try {
+    vapid();
+    const subs = db().prepare("SELECT id, endpoint, p256dh, auth FROM super_push_subscriptions").all() as {
+      id: number;
+      endpoint: string;
+      p256dh: string;
+      auth: string;
+    }[];
+    await Promise.all(
+      subs.map(async (s) => {
+        try {
+          await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, JSON.stringify(payload), {
+            TTL: 24 * 60 * 60,
+            urgency: "high",
+          });
+        } catch (e) {
+          const code = (e as { statusCode?: number }).statusCode;
+          if (code === 404 || code === 410) db().prepare("DELETE FROM super_push_subscriptions WHERE id = ?").run(s.id);
+          else console.error("[push] falha ao avisar a plataforma:", code ?? e);
+        }
+      }),
+    );
+  } catch (e) {
+    console.error("[push] erro:", e);
+  }
+}
