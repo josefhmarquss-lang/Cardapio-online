@@ -8,6 +8,7 @@ import { isOpenNow } from "@/lib/hours";
 import { toPublicStore } from "@/lib/public-store";
 import { storeIsOperational } from "@/lib/repo/billing";
 import { getPublicMenu } from "@/lib/repo/catalog";
+import { publicPromo } from "@/lib/repo/promo";
 import { getStoreBySlug, slugAliasTarget } from "@/lib/repo/stores";
 
 // sempre renderiza com os dados atuais do banco: alterações do painel aparecem na hora
@@ -52,7 +53,11 @@ export default async function StoreMenuPage(props: PageProps<"/[slug]">) {
     <div style={storeThemeVars(store)}>
       <meta name="theme-color" content={store.primary_color} />
       {store.slug === BRAND.demoSlug && <Track page="demo" />}
-      <MenuApp store={toPublicStore(store)} menu={menu} initialOpen={isOpenNow(store.opening_hours, store.open_mode, store.timezone)} />
+      <MenuApp
+        store={toPublicStore(store)}
+        menu={menu} initialOpen={isOpenNow(store.opening_hours, store.open_mode, store.timezone)}
+        promo={publicPromo(store.id)}
+      />
     </div>
   );
 }

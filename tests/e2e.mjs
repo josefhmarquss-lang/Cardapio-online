@@ -113,14 +113,14 @@ await cp.goto(BASE + "/brasaemassa", { waitUntil: "networkidle" });
 const html = await cp.content();
 for (const t of ["Pizza Teste da Casa", "R$ 39,90", "Avenida Paulista"]) {
   if (!html.includes(t) && !(await cp.getByText(t).count())) {
-    await cp.click("text=Informações da loja");
+    await cp.locator("button:visible", { hasText: "Informações da loja" }).or(cp.locator("button[aria-label=\"Informações da loja\"]:visible")).first().click();
   }
 }
 const hasProduct = await cp.getByText("Pizza Teste da Casa").count();
 const logoOk = await cp.locator("header img[src^='/api/images/']").count();
 const brandColor = await cp.evaluate(() => getComputedStyle(document.querySelector("[style*='--brand']")).getPropertyValue("--brand"));
 log("cardápio público: produto novo =", hasProduct > 0, "| logo/banner enviados =", logoOk, "| cor =", brandColor.trim());
-await cp.click("text=Informações da loja");
+await cp.locator("button:visible", { hasText: "Informações da loja" }).or(cp.locator("button[aria-label=\"Informações da loja\"]:visible")).first().click();
 const infoTxt = await cp.locator("[role=dialog]").innerText();
 log("info mostra endereço novo =", infoTxt.includes("Avenida Paulista, " + NUM), "| whatsapp novo =", infoTxt.includes("91234-5678"));
 await cp.keyboard.press("Escape");

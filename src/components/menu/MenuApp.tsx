@@ -1,6 +1,8 @@
 "use client";
 
-import { Bike, ChevronRight, Clock, Info, MapPin, Search, ShoppingBag, Store as StoreIcon, X } from "lucide-react";
+import { Bike, ChevronRight, Clock, Flame, Info, MapPin, Plus, Search, ShoppingBag, Store as StoreIcon, Tag, X } from "lucide-react";
+import { BRAND } from "@/lib/brand";
+import type { StorePromo } from "@/lib/repo/promo";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { money } from "@/lib/format";
 import { isOpenNow, todayHoursLabel } from "@/lib/hours";
@@ -12,7 +14,19 @@ import { ProductSheet } from "./ProductSheet";
 import { StoreInfoSheet } from "./StoreInfoSheet";
 import type { CartLine, MenuCategory, PublicStore } from "./types";
 
-export function MenuApp({ store, menu, initialOpen, preview = false }: { store: PublicStore; menu: MenuCategory[]; initialOpen: boolean; preview?: boolean }) {
+export function MenuApp({
+  store,
+  menu,
+  initialOpen,
+  preview = false,
+  promo = null,
+}: {
+  store: PublicStore;
+  menu: MenuCategory[];
+  initialOpen: boolean;
+  preview?: boolean;
+  promo?: StorePromo | null;
+}) {
   const products = useMemo(() => new Map(menu.flatMap((c) => c.products).map((p) => [p.id, p])), [menu]);
   const [isOpen, setIsOpen] = useState(initialOpen);
   const [lines, setLines] = useState<CartLine[]>([]);
@@ -104,6 +118,8 @@ export function MenuApp({ store, menu, initialOpen, preview = false }: { store: 
   const featured = menu.flatMap((c) => c.products).filter((p) => p.is_featured && p.is_available);
   const fontClass = `font-store-${store.font_style}`;
 
+  const minOrder = store.min_order_cents > 0 ? `Pedido mín. ${money(store.min_order_cents)}` : "";
+
   return (
     <div className="min-h-dvh bg-page pb-28 text-ink-main">
       {preview && (
@@ -114,55 +130,76 @@ export function MenuApp({ store, menu, initialOpen, preview = false }: { store: 
 
       {/* ---------- capa ---------- */}
       <header className="relative">
-        <div className="relative h-44 w-full overflow-hidden bg-brand sm:h-64 lg:h-80">
+        <div className="relative h-48 w-full overflow-hidden bg-brand sm:h-64 lg:h-80">
           {store.banner_url && (
-             
-            <img src={store.banner_url} alt="" className="h-full w-full object-cover" fetchPriority="high" />
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={store.banner_url} alt="" className="h-full w-full scale-105 object-cover" fetchPriority="high" />
           )}
-          <div className="absolute inset-0 bg-gradient-to-t from-black/55 via-black/10 to-black/20" />
+          <div className="absolute inset-0 bg-gradient-to-b from-black/25 via-transparent to-black/45" />
         </div>
         <div className="mx-auto max-w-5xl px-4">
-          <div className="relative -mt-14 flex flex-col gap-4 rounded-3xl bg-card p-5 shadow-xl shadow-black/5 ring-1 ring-line sm:-mt-20 sm:flex-row sm:items-center sm:p-6">
-            <div className="-mt-14 size-24 shrink-0 overflow-hidden rounded-full border-4 border-card bg-white shadow-lg sm:mt-0 sm:size-28">
+          <div className="relative -mt-16 rounded-[28px] bg-card px-5 pb-5 pt-14 text-center shadow-[0_18px_50px_-20px_rgba(0,0,0,.35)] ring-1 ring-line sm:-mt-24 sm:flex sm:items-center sm:gap-6 sm:p-7 sm:text-left">
+            <div className="absolute -top-12 left-1/2 size-24 -translate-x-1/2 overflow-hidden rounded-full bg-white shadow-xl ring-4 ring-card sm:static sm:size-28 sm:translate-x-0">
               {store.logo_url ? (
-                 
+                // eslint-disable-next-line @next/next/no-img-element
                 <img src={store.logo_url} alt={`Logo ${store.name}`} className="h-full w-full object-cover" />
               ) : (
                 <div className="grid h-full w-full place-items-center bg-brand text-3xl font-black text-brand-fg">{store.name.slice(0, 1)}</div>
               )}
             </div>
+            <button
+              onClick={() => setInfoOpen(true)}
+              aria-label="Informações da loja"
+              className="absolute right-3 top-3 grid size-10 place-items-center rounded-full bg-page text-ink-main ring-1 ring-line transition hover:bg-black/5 sm:hidden"
+            >
+              <Info className="size-5" />
+            </button>
             <div className="min-w-0 flex-1">
-              <h1 className={`${fontClass} text-[1.75rem] font-bold leading-tight sm:text-4xl`}>{store.name}</h1>
-              {store.tagline && <p className="mt-1 text-sm text-ink-soft sm:text-base">{store.tagline}</p>}
-              <div className="mt-3 flex flex-wrap items-center gap-2 text-[13px]">
+              <h1 className={`${fontClass} text-[1.9rem] font-bold leading-tight tracking-tight sm:text-4xl`}>{store.name}</h1>
+              {store.tagline && <p className="mx-auto mt-1 max-w-md text-[14px] leading-snug text-ink-soft sm:mx-0 sm:text-base">{store.tagline}</p>}
+              <div className="mt-4 flex flex-wrap items-center justify-center gap-1.5 text-[12.5px] font-medium sm:justify-start">
                 <span
-                  className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 font-semibold ${
-                    isOpen ? "bg-emerald-100 text-emerald-800" : "bg-stone-200 text-stone-700"
+                  className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 font-semibold ${
+                    isOpen ? "bg-emerald-500/15 text-emerald-700" : "bg-stone-500/15 text-stone-600"
                   }`}
                 >
-                  <span className={`size-2 rounded-full ${isOpen ? "bg-emerald-500" : "bg-stone-500"}`} />
+                  <span className="relative flex size-2">
+                    {isOpen && <span className="absolute inline-flex size-full animate-ping rounded-full bg-emerald-500 opacity-60" />}
+                    <span className={`relative inline-flex size-2 rounded-full ${isOpen ? "bg-emerald-500" : "bg-stone-500"}`} />
+                  </span>
                   {isOpen ? "Aberto agora" : "Fechado"}
                 </span>
                 {store.open_mode === "auto" && (
-                  <span className="inline-flex items-center gap-1 text-ink-soft">
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-page px-3 py-1.5 text-ink-soft ring-1 ring-line">
                     <Clock className="size-3.5" /> {todayHoursLabel(store.opening_hours, store.timezone)}
                   </span>
                 )}
                 {store.delivery_enabled && store.delivery_time && (
-                  <span className="inline-flex items-center gap-1 text-ink-soft">
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-page px-3 py-1.5 text-ink-soft ring-1 ring-line">
                     <Bike className="size-3.5" /> {store.delivery_time}
                   </span>
                 )}
                 {store.pickup_enabled && (
-                  <span className="inline-flex items-center gap-1 text-ink-soft">
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-page px-3 py-1.5 text-ink-soft ring-1 ring-line">
                     <StoreIcon className="size-3.5" /> Retirada
                   </span>
                 )}
+                {minOrder && <span className="inline-flex items-center gap-1.5 rounded-full bg-page px-3 py-1.5 text-ink-soft ring-1 ring-line">{minOrder}</span>}
               </div>
+              {store.address_street && (
+                <button onClick={() => setInfoOpen(true)} className="mt-3 inline-flex max-w-full items-center gap-1 text-[13px] text-ink-soft underline-offset-2 hover:underline sm:hidden">
+                  <MapPin className="size-3.5 shrink-0" />
+                  <span className="truncate">
+                    {store.address_neighborhood || store.address_street}
+                    {store.address_city && `, ${store.address_city}`}
+                  </span>
+                  <ChevronRight className="size-3.5 shrink-0" />
+                </button>
+              )}
             </div>
             <button
               onClick={() => setInfoOpen(true)}
-              className="flex items-center justify-between gap-2 rounded-2xl border border-line px-4 py-3 text-left text-sm transition hover:bg-black/[.03] sm:w-64"
+              className="hidden items-center justify-between gap-2 rounded-2xl border border-line px-4 py-3 text-left text-sm transition hover:bg-black/[.03] sm:flex sm:w-64"
             >
               <span className="min-w-0">
                 <span className="flex items-center gap-1.5 font-semibold">
@@ -185,11 +222,28 @@ export function MenuApp({ store, menu, initialOpen, preview = false }: { store: 
               <span>{closedMessage} Você pode ver o cardápio normalmente.</span>
             </div>
           )}
+
+          {promo && (
+            <div className="relative mt-4 overflow-hidden rounded-3xl bg-[linear-gradient(135deg,var(--color-brand),color-mix(in_oklab,var(--color-brand),black_28%))] px-5 py-4 text-brand-fg shadow-lg shadow-black/10">
+              <div className="pointer-events-none absolute -right-8 -top-10 size-36 rounded-full bg-white/10" />
+              <div className="pointer-events-none absolute -bottom-12 right-14 size-24 rounded-full bg-white/10" />
+              <div className="relative flex items-center gap-3">
+                <span className="grid size-11 shrink-0 place-items-center rounded-2xl bg-white/15">
+                  <Tag className="size-5" />
+                </span>
+                <div className="min-w-0">
+                  {promo.button && <p className="text-[11px] font-extrabold uppercase tracking-[.12em] opacity-85">{promo.button}</p>}
+                  <p className="text-[17px] font-extrabold leading-tight">{promo.title}</p>
+                  {promo.text && <p className="mt-0.5 text-[13px] opacity-85">{promo.text}</p>}
+                </div>
+              </div>
+            </div>
+          )}
         </div>
       </header>
 
       {/* ---------- navegação por categorias ---------- */}
-      <nav className="sticky top-0 z-30 mt-5 border-b border-line bg-page/95 backdrop-blur">
+      <nav className="sticky top-0 z-30 mt-5 border-b border-line/70 bg-page/90 backdrop-blur-md">
         <div className="mx-auto flex max-w-5xl items-center gap-2 px-4 py-2.5">
           {searching ? (
             <div className="flex flex-1 items-center gap-2 rounded-full bg-card px-4 py-2 ring-1 ring-line">
@@ -223,8 +277,8 @@ export function MenuApp({ store, menu, initialOpen, preview = false }: { store: 
                     key={c.id}
                     data-nav={c.id}
                     href={`#cat-${c.id}`}
-                    className={`shrink-0 rounded-full px-4 py-2 text-sm font-semibold transition ${
-                      activeCat === c.id ? "bg-brand text-brand-fg shadow" : "text-ink-soft hover:bg-black/5"
+                    className={`shrink-0 rounded-full px-4 py-2 text-[13.5px] font-semibold transition ${
+                      activeCat === c.id ? "bg-brand text-brand-fg shadow-md shadow-black/10" : "bg-card text-ink-soft ring-1 ring-line hover:text-ink-main"
                     }`}
                   >
                     {c.name}
@@ -240,27 +294,33 @@ export function MenuApp({ store, menu, initialOpen, preview = false }: { store: 
         {/* ---------- destaques ---------- */}
         {!q && featured.length > 0 && (
           <section className="pt-6">
-            <h2 className={`${fontClass} mb-3 text-xl font-bold`}>Destaques da casa</h2>
-            <div className="no-scrollbar -mx-4 flex snap-x gap-3 overflow-x-auto px-4 pb-2">
+            <h2 className={`${fontClass} mb-3 flex items-center gap-2 text-xl font-bold`}>
+              <Flame className="size-5 text-brand" /> Destaques da casa
+            </h2>
+            <div className="no-scrollbar -mx-4 flex snap-x gap-3 overflow-x-auto px-4 pb-3">
               {featured.map((p) => (
                 <button
                   key={p.id}
                   onClick={() => setSelected(p)}
-                  className="group w-44 shrink-0 snap-start overflow-hidden rounded-2xl bg-card text-left shadow-sm ring-1 ring-line transition hover:-translate-y-0.5 hover:shadow-md sm:w-52"
+                  className="group relative aspect-[4/5] w-48 shrink-0 snap-start overflow-hidden rounded-3xl bg-stone-900 text-left shadow-lg shadow-black/10 transition active:scale-[.98] sm:w-56"
                 >
-                  <div className="relative aspect-square overflow-hidden bg-stone-100">
-                    {p.image_url && (
-                       
-                      <img src={p.image_url} alt={p.name} loading="lazy" className="h-full w-full object-cover transition duration-500 group-hover:scale-105" />
-                    )}
-                    {p.tag && <span className="absolute left-2 top-2 rounded-full bg-accent px-2.5 py-1 text-[11px] font-bold text-accent-fg shadow">{p.tag}</span>}
-                  </div>
-                  <div className="p-3">
-                    <p className="line-clamp-1 font-bold">{p.name}</p>
-                    <p className="text-sm font-semibold text-brand">
-                      {hasPriceVariation(p) && <span className="text-xs font-normal text-ink-soft">a partir de </span>}
-                      {money(minPrice(p))}
-                    </p>
+                  {p.image_url && (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={p.image_url} alt={p.name} loading="lazy" className="absolute inset-0 h-full w-full object-cover transition duration-500 group-hover:scale-105" />
+                  )}
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/20 to-transparent" />
+                  {p.tag && <span className="absolute left-3 top-3 rounded-full bg-accent px-2.5 py-1 text-[11px] font-bold text-accent-fg shadow">{p.tag}</span>}
+                  <div className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-2 p-3.5 text-white">
+                    <div className="min-w-0">
+                      <p className="line-clamp-2 text-[15px] font-bold leading-tight">{p.name}</p>
+                      <p className="mt-1 text-sm font-semibold text-white/90">
+                        {hasPriceVariation(p) && <span className="text-[11px] font-normal text-white/70">a partir de </span>}
+                        {money(minPrice(p))}
+                      </p>
+                    </div>
+                    <span className="grid size-9 shrink-0 place-items-center rounded-full bg-brand text-brand-fg shadow-lg">
+                      <Plus className="size-5" />
+                    </span>
                   </div>
                 </button>
               ))}
@@ -272,9 +332,14 @@ export function MenuApp({ store, menu, initialOpen, preview = false }: { store: 
         {filtered.length === 0 && <p className="py-16 text-center text-ink-soft">Nenhum produto encontrado para “{query}”.</p>}
         {filtered.map((c) => (
           <section key={c.id} id={`cat-${c.id}`} data-cat={c.id} className="scroll-mt-20 pt-8">
-            <h2 className={`${fontClass} text-2xl font-bold`}>{c.name}</h2>
+            <div className="flex items-baseline justify-between gap-3">
+              <h2 className={`${fontClass} text-2xl font-bold tracking-tight`}>{c.name}</h2>
+              <span className="shrink-0 text-xs font-medium text-ink-soft">
+                {c.products.length} {c.products.length === 1 ? "item" : "itens"}
+              </span>
+            </div>
             {c.description && <p className="mt-0.5 text-sm text-ink-soft">{c.description}</p>}
-            <div className="mt-4 grid gap-3 md:grid-cols-2">
+            <div className="mt-3 overflow-hidden rounded-3xl bg-card shadow-sm ring-1 ring-line md:grid md:grid-cols-2">
               {c.products.map((p) => (
                 <ProductCard key={p.id} p={p} onOpen={() => p.is_available && setSelected(p)} />
               ))}
@@ -283,8 +348,11 @@ export function MenuApp({ store, menu, initialOpen, preview = false }: { store: 
         ))}
 
         <footer className="mt-16 border-t border-line py-8 text-center text-xs text-ink-soft">
-          <p className="font-semibold">{store.name}</p>
+          <p className="font-semibold text-ink-main">{store.name}</p>
           <p className="mt-1">Pedidos confirmados diretamente pelo estabelecimento.</p>
+          <a href={BRAND.siteUrl} target="_blank" rel="noopener" className="mt-4 inline-flex items-center gap-1 opacity-70 transition hover:opacity-100">
+            Cardápio digital por <span className="font-semibold">{BRAND.searchName}</span>
+          </a>
         </footer>
       </main>
 
@@ -300,11 +368,11 @@ export function MenuApp({ store, menu, initialOpen, preview = false }: { store: 
         <div className="fixed inset-x-0 bottom-0 z-40 px-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
           <button
             onClick={() => setCartOpen(true)}
-            className="mx-auto flex w-full max-w-lg animate-slide-up items-center gap-3 rounded-2xl bg-brand px-4 py-3.5 font-bold text-brand-fg shadow-2xl shadow-black/25"
+            className="mx-auto flex w-full max-w-lg animate-slide-up items-center gap-3 rounded-full bg-brand py-2 pl-2 pr-5 font-bold text-brand-fg shadow-2xl shadow-black/30 transition active:scale-[.98]"
           >
-            <span className="relative">
-              <ShoppingBag className="size-6" />
-              <span className="absolute -right-2 -top-2 grid size-5 place-items-center rounded-full bg-accent text-[11px] text-accent-fg">{count}</span>
+            <span className="relative grid size-11 place-items-center rounded-full bg-white/15">
+              <ShoppingBag className="size-5" />
+              <span className="absolute -right-1 -top-1 grid size-5 place-items-center rounded-full bg-accent text-[11px] text-accent-fg ring-2 ring-brand">{count}</span>
             </span>
             <span className="flex-1 text-left">Ver carrinho</span>
             <span className="tabular-nums">{money(subtotal)}</span>
@@ -340,18 +408,18 @@ function ProductCard({ p, onOpen }: { p: Product; onOpen: () => void }) {
     <button
       onClick={onOpen}
       disabled={!p.is_available}
-      className="group flex w-full gap-4 rounded-2xl bg-card p-3.5 text-left shadow-sm ring-1 ring-line transition enabled:hover:shadow-md enabled:active:scale-[.99] disabled:cursor-not-allowed"
+      className="group flex w-full gap-4 border-b border-line p-4 text-left transition last:border-0 enabled:hover:bg-black/[.02] enabled:active:bg-black/[.04] disabled:cursor-not-allowed md:odd:border-r md:[&:nth-last-child(2):nth-child(odd)]:border-b-0"
     >
       <div className="flex min-w-0 flex-1 flex-col">
         <div className="flex flex-wrap items-center gap-1.5">
-          <h3 className={`font-bold leading-snug ${p.is_available ? "" : "text-ink-soft"}`}>{p.name}</h3>
-          {p.tag && p.is_available && <span className="rounded-full bg-accent/20 px-2 py-0.5 text-[11px] font-bold text-ink-main">{p.tag}</span>}
+          <h3 className={`text-[15px] font-bold leading-snug ${p.is_available ? "" : "text-ink-soft"}`}>{p.name}</h3>
+          {p.tag && p.is_available && <span className="rounded-full bg-accent px-2 py-0.5 text-[10.5px] font-bold uppercase tracking-wide text-accent-fg">{p.tag}</span>}
         </div>
-        {p.description && <p className="mt-1 line-clamp-2 text-sm leading-snug text-ink-soft">{p.description}</p>}
-        <div className="mt-auto pt-2">
+        {p.description && <p className="mt-1 line-clamp-2 text-[13px] leading-snug text-ink-soft">{p.description}</p>}
+        <div className="mt-auto pt-2.5">
           {p.is_available ? (
-            <p className="font-bold text-brand">
-              {hasPriceVariation(p) && <span className="text-xs font-medium text-ink-soft">a partir de </span>}
+            <p className="text-[15px] font-extrabold text-brand">
+              {hasPriceVariation(p) && <span className="text-[11px] font-medium text-ink-soft">a partir de </span>}
               {money(minPrice(p))}
             </p>
           ) : (
@@ -359,18 +427,22 @@ function ProductCard({ p, onOpen }: { p: Product; onOpen: () => void }) {
           )}
         </div>
       </div>
-      <div className="relative size-28 shrink-0 overflow-hidden rounded-xl bg-stone-100 sm:size-32">
-        {p.image_url && (
-           
-          <img
-            src={p.image_url}
-            alt={p.name}
-            loading="lazy"
-            className={`h-full w-full object-cover transition duration-500 group-enabled:group-hover:scale-105 ${p.is_available ? "" : "opacity-50 grayscale"}`}
-          />
-        )}
+      <div className="relative size-[6.5rem] shrink-0 sm:size-28">
+        <div className="size-full overflow-hidden rounded-2xl bg-stone-100 shadow-sm">
+          {p.image_url && (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src={p.image_url}
+              alt={p.name}
+              loading="lazy"
+              className={`h-full w-full object-cover transition duration-500 group-enabled:group-hover:scale-105 ${p.is_available ? "" : "opacity-50 grayscale"}`}
+            />
+          )}
+        </div>
         {p.is_available && (
-          <span className="absolute bottom-1.5 right-1.5 grid size-8 place-items-center rounded-full bg-white text-xl font-bold leading-none text-brand shadow-md">+</span>
+          <span className="absolute -bottom-1.5 -right-1.5 grid size-8 place-items-center rounded-full bg-brand text-brand-fg shadow-md ring-[3px] ring-card transition group-active:scale-90">
+            <Plus className="size-4" strokeWidth={3} />
+          </span>
         )}
       </div>
     </button>
