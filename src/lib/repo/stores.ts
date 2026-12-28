@@ -185,3 +185,8 @@ export function compactOldSlugs(): number {
   }
   return n;
 }
+
+/** A loja de demonstração (vitrine pública): senha e link ficam travados. */
+export function isDemoStore(storeId: number): boolean {
+  return !!db().prepare("SELECT 1 FROM stores WHERE id = ? AND slug = 'brasaemassa'").get(storeId);
+}
