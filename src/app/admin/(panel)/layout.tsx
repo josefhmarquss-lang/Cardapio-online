@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { AdminShell } from "@/components/admin/AdminShell";
-import { requireOwnerPage } from "@/lib/auth";
+import { isSuperadminVisiting, requireOwnerPage } from "@/lib/auth";
+import { isPendingOwnerEmail } from "@/lib/repo/platform";
 import { billingState } from "@/lib/billing-state";
 import { refreshBilling } from "@/lib/repo/billing";
 import { getStoreById } from "@/lib/repo/stores";
@@ -15,7 +16,8 @@ export default async function PanelLayout({ children }: LayoutProps<"/admin">) {
   const state = billingState(billing);
   return (
     <AdminShell
-      user={{ name: user.name, email: user.email }}
+      user={{ name: user.name, email: isPendingOwnerEmail(user.email) ? "Acesso do dono ainda não definido" : user.email }}
+      visiting={await isSuperadminVisiting()}
       store={{ name: store.name, slug: store.slug, logo_url: store.logo_url, sound_enabled: store.sound_enabled }}
       billing={{ state, canceled: !!billing.canceled_at, dueDate: billing.open_payment?.due_date ?? null }}
     >

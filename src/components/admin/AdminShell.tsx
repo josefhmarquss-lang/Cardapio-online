@@ -84,11 +84,14 @@ function playChime() {
 export function AdminShell({
   children,
   user,
+  visiting = false,
   store,
   billing,
 }: {
   children: React.ReactNode;
   user: { name: string; email: string };
+  /** Superadmin dentro do painel da loja: mostra a faixa para voltar. */
+  visiting?: boolean;
   store: { name: string; slug: string; logo_url: string | null; sound_enabled: boolean };
   billing: { state: BillingState; canceled: boolean; dueDate: string | null };
 }) {
@@ -275,7 +278,8 @@ export function AdminShell({
           <main className="pb-[calc(5rem+env(safe-area-inset-bottom))] lg:pb-0 lg:pl-64">
             <BillingBanner billing={billing} path={path} />
             <div className="mx-auto max-w-6xl px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
-              {path === "/admin" && <PushBanner />}
+              {visiting && <VisitingBar storeName={store.name} />}
+              {path === "/admin" && !visiting && <PushBanner />}
               {billing.state.kind === "locked" && !UNLOCKED_PATHS.includes(path) ? <LockedScreen /> : children}
             </div>
           </main>
@@ -394,6 +398,30 @@ function LockedScreen() {
       <Link href="/admin/assinatura" className="btn-primary mt-6">
         Pagar mensalidade
       </Link>
+    </div>
+  );
+}
+
+/** Faixa mostrada quando o dono da plataforma está montando a loja pelo painel dela. */
+function VisitingBar({ storeName }: { storeName: string }) {
+  const [busy, setBusy] = useState(false);
+  async function back() {
+    setBusy(true);
+    try {
+      const r = await api<{ redirect: string }>("/api/auth/return-super", "POST");
+      window.location.href = r.redirect;
+    } catch {
+      window.location.href = "/admin/login";
+    }
+  }
+  return (
+    <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-violet-200 bg-violet-50 px-4 py-3 text-sm text-violet-950">
+      <p>
+        Você está montando <strong>{storeName}</strong> pela plataforma.
+      </p>
+      <button onClick={back} disabled={busy} className="rounded-xl bg-violet-700 px-3 py-2 text-xs font-bold text-white hover:bg-violet-800 disabled:opacity-60">
+        {busy ? "Voltando…" : "← Voltar para a plataforma"}
+      </button>
     </div>
   );
 }

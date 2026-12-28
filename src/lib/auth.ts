@@ -9,6 +9,8 @@ import { storeIsOperational } from "./repo/billing";
 import type { SessionUser } from "./types";
 
 export const SESSION_COOKIE = "cardapio_session";
+/** Guarda a sessão do superadmin enquanto ele monta uma loja pelo painel dela. */
+export const SUPER_RETURN_COOKIE = "cardapio_super_return";
 const SESSION_DAYS = 14;
 
 export async function hashPassword(password: string): Promise<string> {
@@ -37,10 +39,18 @@ function sha256(v: string) {
   return crypto.createHash("sha256").update(v).digest("hex");
 }
 
-export async function createSession(userId: number) {
+const cookieOpts = (expires: number) => ({
+  httpOnly: true,
+  sameSite: "lax" as const,
+  secure: process.env.NODE_ENV === "production" && process.env.INSECURE_COOKIES !== "true",
+  path: "/",
+  expires: new Date(expires),
+});
+
+export async function createSession(userId: number, ttlMs = SESSION_DAYS * 86400_000) {
   const token = crypto.randomBytes(32).toString("base64url");
   const now = Date.now();
-  const expires = now + SESSION_DAYS * 86400_000;
+  const expires = now + ttlMs;
   const d = db();
   d.prepare("DELETE FROM sessions WHERE expires_at < ?").run(now);
   d.prepare("INSERT INTO sessions (token_hash, user_id, expires_at, created_at) VALUES (?, ?, ?, ?)").run(
@@ -49,13 +59,48 @@ export async function createSession(userId: number) {
     expires,
     now,
   );
-  (await cookies()).set(SESSION_COOKIE, token, {
-    httpOnly: true,
-    sameSite: "lax",
-    secure: process.env.NODE_ENV === "production" && process.env.INSECURE_COOKIES !== "true",
-    path: "/",
-    expires: new Date(expires),
-  });
+  (await cookies()).set(SESSION_COOKIE, token, cookieOpts(expires));
+}
+
+/**
+ * Superadmin entra no painel de uma loja (para montar o cardápio antes de o
+ * cliente ter acesso, ou dar suporte). A sessão dele fica guardada para voltar.
+ */
+export async function enterStoreAsSuperadmin(storeId: number) {
+  const admin = await requireSuperadmin();
+  const jar = await cookies();
+  const superToken = jar.get(SESSION_COOKIE)?.value;
+  const owner = db().prepare("SELECT id FROM users WHERE store_id = ? AND role = 'owner' ORDER BY id LIMIT 1").get(storeId) as
+    | { id: number }
+    | undefined;
+  if (!owner || !superToken) throw new HttpError(404, "Loja não encontrada.");
+  console.warn(`[seguranca] superadmin ${admin.email} entrou no painel da loja ${storeId}`);
+  await createSession(owner.id, 12 * 3600_000);
+  jar.set(SUPER_RETURN_COOKIE, superToken, cookieOpts(Date.now() + 12 * 3600_000));
+}
+
+/** Volta para a conta do superadmin, se a sessão guardada ainda valer. */
+export async function returnToSuperadmin(): Promise<boolean> {
+  const jar = await cookies();
+  const saved = jar.get(SUPER_RETURN_COOKIE)?.value;
+  jar.delete(SUPER_RETURN_COOKIE);
+  if (!saved) return false;
+  const row = db()
+    .prepare(
+      `SELECT ss.expires_at FROM sessions ss JOIN users u ON u.id = ss.user_id
+        WHERE ss.token_hash = ? AND ss.expires_at > ? AND u.role = 'superadmin'`,
+    )
+    .get(sha256(saved), Date.now()) as { expires_at: number } | undefined;
+  if (!row) return false;
+  const current = jar.get(SESSION_COOKIE)?.value;
+  if (current) db().prepare("DELETE FROM sessions WHERE token_hash = ?").run(sha256(current));
+  jar.set(SESSION_COOKIE, saved, cookieOpts(row.expires_at));
+  return true;
+}
+
+/** Há uma sessão de superadmin guardada (ele está dentro do painel de uma loja)? */
+export async function isSuperadminVisiting(): Promise<boolean> {
+  return !!(await cookies()).get(SUPER_RETURN_COOKIE)?.value;
 }
 
 export async function destroySession() {

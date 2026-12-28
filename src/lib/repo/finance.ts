@@ -5,6 +5,7 @@ import { HttpError } from "../errors";
 import { isPlanId, PLANS } from "../plans";
 import { DEMO_SLUG } from "../setup";
 import type { PaymentSummary } from "./billing";
+import { isPendingOwnerEmail } from "./platform";
 
 /** Situação do cliente, do ponto de vista financeiro. */
 export type ClientStatus = "pagando" | "teste" | "atrasado" | "pausado" | "cancelado" | "manual" | "desativado";
@@ -188,7 +189,7 @@ export function financeOverview(now = new Date()): FinanceOverview {
       id: r.id,
       slug: r.slug,
       name: r.name,
-      owner_email: r.owner_email,
+      owner_email: isPendingOwnerEmail(r.owner_email) ? null : r.owner_email,
       whatsapp: r.whatsapp ?? "",
       created_at: r.created_at,
       plan,

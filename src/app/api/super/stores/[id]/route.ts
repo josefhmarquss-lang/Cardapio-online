@@ -2,7 +2,7 @@ import { z } from "zod";
 import { requireSuperadmin } from "@/lib/auth";
 import { HttpError, json, readJson, route } from "@/lib/http";
 import { changePlan, deleteStorePermanently, setManualBilling } from "@/lib/repo/billing";
-import { resetOwnerPassword, setStoreActive } from "@/lib/repo/platform";
+import { resetOwnerPassword, setOwnerAccess, setStoreActive } from "@/lib/repo/platform";
 import { passwordSchema } from "@/lib/validation";
 
 const schema = z.object({
@@ -10,6 +10,9 @@ const schema = z.object({
   new_password: passwordSchema.optional(),
   plan: z.enum(["essencial", "profissional"]).optional(),
   billing_mode: z.literal("manual").optional(),
+  owner: z
+    .object({ name: z.string().trim().max(80).default(""), email: z.string().trim().email("e-mail inválido").max(160), password: passwordSchema })
+    .optional(),
 });
 
 export const PATCH = route(async (req, ctx: RouteContext<"/api/super/stores/[id]">) => {
@@ -19,6 +22,7 @@ export const PATCH = route(async (req, ctx: RouteContext<"/api/super/stores/[id]
   const body = schema.parse(await readJson(req));
   if (body.is_active !== undefined) setStoreActive(id, body.is_active);
   if (body.new_password) resetOwnerPassword(id, body.new_password);
+  if (body.owner) setOwnerAccess(id, body.owner);
   if (body.plan) await changePlan(id, body.plan);
   if (body.billing_mode === "manual") await setManualBilling(id);
   return json({ ok: true });

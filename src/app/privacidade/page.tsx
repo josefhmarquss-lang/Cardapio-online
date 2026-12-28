@@ -64,7 +64,7 @@ export default function Page() {
           <strong>Asaas</strong> (instituição de pagamento), que processa a cobrança das assinaturas.
         </li>
         <li>
-          <strong>Anthropic</strong> (inteligência artificial), somente se o assinante usar a importação do cardápio por foto: as fotos do
+          <strong>Anthropic</strong> (inteligência artificial), somente se o assinante usar a importação automática do cardápio: as fotos ou o texto do
           cardápio são enviadas para leitura e não são guardadas pelo {BRAND.name}.
         </li>
         <li>

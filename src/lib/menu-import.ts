@@ -44,7 +44,36 @@ Regras:
 const MIME = new Set(["image/jpeg", "image/png", "image/webp", "image/gif"]);
 type ImageMime = "image/jpeg" | "image/png" | "image/webp" | "image/gif";
 
+const TEXT_PROMPT = `O texto abaixo é o cardápio de um restaurante brasileiro, copiado do WhatsApp, de um site ou digitado (pode estar bagunçado, com emojis e sem formatação).
+Separe TODOS os produtos, agrupados por categoria. Se o texto não tiver categorias, crie categorias simples e óbvias (ex.: "Lanches", "Bebidas", "Porções").
+
+${PROMPT.split("\n").slice(2).join("\n")}
+
+<cardapio>
+{{TEXTO}}
+</cardapio>`;
+
+/** Lê o cardápio a partir das fotos. */
 export async function extractMenuFromImages(images: { mime: string; data: Buffer }[]): Promise<ExtractedMenu> {
+  return extractMenu([
+    ...images.map((img) => ({
+      type: "image" as const,
+      source: { type: "base64" as const, media_type: (MIME.has(img.mime) ? img.mime : "image/jpeg") as ImageMime, data: img.data.toString("base64") },
+    })),
+    { type: "text" as const, text: PROMPT },
+  ]);
+}
+
+/** Lê o cardápio a partir de um texto colado (WhatsApp, site, digitado). */
+export async function extractMenuFromText(text: string): Promise<ExtractedMenu> {
+  return extractMenu([{ type: "text" as const, text: TEXT_PROMPT.replace("{{TEXTO}}", text.replaceAll("</cardapio>", "")) }]);
+}
+
+type Content =
+  | { type: "image"; source: { type: "base64"; media_type: ImageMime; data: string } }
+  | { type: "text"; text: string };
+
+async function extractMenu(content: Content[]): Promise<ExtractedMenu> {
   if (!menuImportConfigured()) throw new HttpError(503, "A leitura automática do cardápio ainda não está ativada.");
   const client = new Anthropic();
   let response;
@@ -58,13 +87,7 @@ export async function extractMenuFromImages(images: { mime: string; data: Buffer
       messages: [
         {
           role: "user",
-          content: [
-            ...images.map((img) => ({
-              type: "image" as const,
-              source: { type: "base64" as const, media_type: (MIME.has(img.mime) ? img.mime : "image/jpeg") as ImageMime, data: img.data.toString("base64") },
-            })),
-            { type: "text" as const, text: PROMPT },
-          ],
+          content,
         },
       ],
     });
@@ -78,12 +101,12 @@ export async function extractMenuFromImages(images: { mime: string; data: Buffer
       console.error("[importar cardapio] erro da API", e.status, e.message);
       throw new HttpError(502, "Não conseguimos ler o cardápio agora. Tente de novo.");
     }
-    if (e instanceof SyntaxError) throw new HttpError(502, "Não conseguimos ler o cardápio. Tente uma foto mais nítida.");
+    if (e instanceof SyntaxError) throw new HttpError(502, "Não conseguimos ler o cardápio. Tente de novo.");
     throw e;
   }
   if (response.stop_reason !== "end_turn" || !response.parsed_output) {
     console.warn("[importar cardapio] resposta sem resultado:", response.stop_reason);
-    throw new HttpError(422, "Não conseguimos ler esse cardápio. Tente fotos mais nítidas, de frente e bem iluminadas.");
+    throw new HttpError(422, "Não conseguimos ler esse cardápio. Tente fotos mais nítidas (ou um texto mais completo).");
   }
   return response.parsed_output;
 }

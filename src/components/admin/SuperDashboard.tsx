@@ -1,6 +1,6 @@
 "use client";
 
-import { ExternalLink, KeyRound, Loader2, Plus, Power, Store, Trash2 } from "lucide-react";
+import { AlertTriangle, ExternalLink, KeyRound, LayoutDashboard, Loader2, Plus, Power, Store, Trash2, UserPlus } from "lucide-react";
 import { useState } from "react";
 import { billingState, formatYmd } from "@/lib/billing-state";
 import { PLANS, type PlanId } from "@/lib/plans";
@@ -18,6 +18,9 @@ type Row = {
   logo_url: string | null;
   primary_color: string;
   owner_email: string | null;
+  owner_name: string | null;
+  /** Criada sem o acesso do dono: falta preencher nome, e-mail e senha. */
+  owner_pending: boolean;
   products: number;
   orders: number;
   billing_mode: "manual" | "asaas";
@@ -85,7 +88,35 @@ function Inner({ summary, myId, initial, admins, payments }: { summary: Summary;
   const [form, setForm] = useState({ name: "", slug: "", owner_name: "", owner_email: "", owner_password: "", whatsapp: "", template: "blank" as "blank" | "pizzaria", plan: "profissional" as PlanId });
   const [slugTouched, setSlugTouched] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [ownerFor, setOwnerFor] = useState<number | null>(null);
+  const [owner, setOwner] = useState({ name: "", email: "", password: "" });
   const toast = useToast();
+  const pending = rows.filter((r) => r.owner_pending && r.is_active);
+
+  async function saveOwner(e: React.FormEvent, r: Row) {
+    e.preventDefault();
+    setBusy(true);
+    try {
+      await api(`/api/super/stores/${r.id}`, "PATCH", { owner });
+      toast("ok", "Acesso definido. Envie o link do painel, o e-mail e a senha ao cliente.");
+      setOwnerFor(null);
+      setOwner({ name: "", email: "", password: "" });
+      await reload();
+    } catch (err) {
+      toast("error", err instanceof Error ? err.message : "Erro.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function enter(r: Row) {
+    try {
+      const res = await api<{ redirect: string }>(`/api/super/stores/${r.id}/enter`, "POST");
+      window.location.href = res.redirect;
+    } catch (err) {
+      toast("error", err instanceof Error ? err.message : "Erro.");
+    }
+  }
 
   async function reload() {
     const { stores } = await api<{ stores: Row[] }>("/api/super/stores");
@@ -97,7 +128,7 @@ function Inner({ summary, myId, initial, admins, payments }: { summary: Summary;
     setBusy(true);
     try {
       const r = await api<{ slug: string }>("/api/super/stores", "POST", form);
-      toast("ok", `Loja criada: /${r.slug}`);
+      toast("ok", form.owner_email ? `Loja criada: /${r.slug}` : `Loja criada: /${r.slug}. Falta definir o acesso do dono.`);
       setForm({ name: "", slug: "", owner_name: "", owner_email: "", owner_password: "", whatsapp: "", template: "blank", plan: "profissional" });
       setSlugTouched(false);
       await reload();
@@ -200,6 +231,19 @@ function Inner({ summary, myId, initial, admins, payments }: { summary: Summary;
               ? "Os botões dos planos na página inicial levam para /assinar."
               : "Os botões dos planos na página inicial continuam em “Falar com a gente”.")}
         </div>
+        {pending.length > 0 && (
+          <div className="mb-6 flex items-start gap-3 rounded-2xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-950">
+            <AlertTriangle className="mt-0.5 size-5 shrink-0 text-amber-600" />
+            <div>
+              <p className="font-bold">
+                {pending.length === 1 ? "1 loja ainda sem o acesso do dono" : `${pending.length} lojas ainda sem o acesso do dono`}
+              </p>
+              <p className="mt-0.5">
+                {pending.map((r) => r.name).join(", ")}. Quando o cliente mandar os dados, toque em <strong>Definir acesso</strong> na loja.
+              </p>
+            </div>
+          </div>
+        )}
         <div className="grid gap-6 lg:grid-cols-[1fr_400px]">
           <div className="card overflow-hidden">
             {rows.length === 0 ? (
@@ -221,9 +265,20 @@ function Inner({ summary, myId, initial, admins, payments }: { summary: Summary;
                         {r.name} {!r.is_active && <span className="ml-1 rounded bg-stone-300 px-1.5 py-0.5 text-[11px]">desativada</span>}
                       </p>
                       <p className="truncate text-xs text-stone-500">
-                        /{r.slug} · {r.owner_email} · {r.products} produtos · {r.orders} pedidos
+                        /{r.slug} · {r.owner_pending ? "sem acesso do dono" : r.owner_email} · {r.products} produtos · {r.orders} pedidos
                       </p>
                       <div className="mt-1 flex flex-wrap items-center gap-1.5">
+                        {r.owner_pending && (
+                          <button
+                            className="inline-flex items-center gap-1 rounded bg-amber-100 px-1.5 py-0.5 text-[11px] font-bold text-amber-900 ring-1 ring-amber-300 hover:bg-amber-200"
+                            onClick={() => {
+                              setOwnerFor(ownerFor === r.id ? null : r.id);
+                              setOwner({ name: "", email: "", password: "" });
+                            }}
+                          >
+                            <UserPlus className="size-3" /> Definir acesso do dono
+                          </button>
+                        )}
                         <BillingBadge r={r} />
                         <select
                           className="rounded border border-stone-200 bg-white px-1 py-0.5 text-[11px] font-semibold"
@@ -245,12 +300,19 @@ function Inner({ summary, myId, initial, admins, payments }: { summary: Summary;
                       </div>
                     </div>
                     <div className="flex gap-1">
+                      {r.is_active === 1 && (
+                        <button className="btn-ghost px-2.5 text-orange-700" onClick={() => enter(r)} title="Abrir o painel da loja (montar o cardápio)">
+                          <LayoutDashboard className="size-4" />
+                        </button>
+                      )}
                       <a href={`/${r.slug}`} target="_blank" className="btn-ghost px-2.5" title="Abrir cardápio">
                         <ExternalLink className="size-4" />
                       </a>
-                      <button className="btn-ghost px-2.5" onClick={() => resetPassword(r)} title="Redefinir senha do dono">
-                        <KeyRound className="size-4" />
-                      </button>
+                      {!r.owner_pending && (
+                        <button className="btn-ghost px-2.5" onClick={() => resetPassword(r)} title="Redefinir senha do dono">
+                          <KeyRound className="size-4" />
+                        </button>
+                      )}
                       <button className={`btn-ghost px-2.5 ${r.is_active ? "text-red-600" : "text-emerald-600"}`} onClick={() => toggle(r)} title={r.is_active ? "Desativar" : "Reativar"}>
                         <Power className="size-4" />
                       </button>
@@ -260,6 +322,22 @@ function Inner({ summary, myId, initial, admins, payments }: { summary: Summary;
                         </button>
                       )}
                     </div>
+                    {ownerFor === r.id && (
+                      <form onSubmit={(e) => saveOwner(e, r)} className="w-full space-y-2 rounded-xl border border-amber-200 bg-amber-50/60 p-3">
+                        <p className="text-xs font-semibold text-amber-900">Acesso do dono de {r.name}</p>
+                        <input className="field" placeholder="Nome do responsável" maxLength={80} value={owner.name} onChange={(e) => setOwner({ ...owner, name: e.target.value })} />
+                        <input className="field" type="email" required placeholder="E-mail de acesso" maxLength={160} value={owner.email} onChange={(e) => setOwner({ ...owner, email: e.target.value })} />
+                        <input className="field" type="text" required minLength={8} maxLength={128} placeholder="Senha inicial (mín. 8 caracteres)" value={owner.password} onChange={(e) => setOwner({ ...owner, password: e.target.value })} />
+                        <div className="flex gap-2">
+                          <button className="btn-primary flex-1" disabled={busy}>
+                            {busy ? <Loader2 className="size-4 animate-spin" /> : <KeyRound className="size-4" />} Salvar acesso
+                          </button>
+                          <button type="button" className="btn-ghost" onClick={() => setOwnerFor(null)}>
+                            Cancelar
+                          </button>
+                        </div>
+                      </form>
+                    )}
                   </li>
                 ))}
               </ul>
@@ -287,9 +365,13 @@ function Inner({ summary, myId, initial, admins, payments }: { summary: Summary;
               </div>
               {input("whatsapp", "WhatsApp da loja", { maxLength: 20, placeholder: "(11) 99999-9999" })}
               <hr className="border-stone-100" />
+              <p className="text-xs text-stone-500">
+                <strong>Acesso do dono (opcional agora).</strong> Se o cliente ainda não mandou, deixe em branco: a loja fica com um lembrete e você
+                preenche depois em “Definir acesso do dono”.
+              </p>
               {input("owner_name", "Nome do responsável", { maxLength: 80 })}
-              {input("owner_email", "E-mail de acesso", { type: "email", required: true, maxLength: 160 })}
-              {input("owner_password", "Senha inicial", { type: "text", required: true, minLength: 8, maxLength: 128, placeholder: "mín. 8 caracteres" })}
+              {input("owner_email", "E-mail de acesso", { type: "email", maxLength: 160 })}
+              {input("owner_password", "Senha inicial", { type: "text", required: !!form.owner_email, minLength: 8, maxLength: 128, placeholder: "mín. 8 caracteres" })}
               <div>
                 <label className="label">Começar com</label>
                 <select className="field" value={form.template} onChange={(e) => setForm({ ...form, template: e.target.value as "blank" | "pizzaria" })}>
@@ -312,7 +394,7 @@ function Inner({ summary, myId, initial, admins, payments }: { summary: Summary;
                 {busy ? <Loader2 className="size-4 animate-spin" /> : <Plus className="size-4" />} Cadastrar loja
               </button>
               <p className="flex items-start gap-1.5 text-xs text-stone-500">
-                <Store className="mt-0.5 size-3.5 shrink-0" /> Envie ao cliente o link do painel (/admin/login), o e-mail e a senha. Ele pode trocar a senha em “Minha conta”.
+                <Store className="mt-0.5 size-3.5 shrink-0" /> Para montar o cardápio, toque no ícone do painel na loja. Depois envie ao cliente o link do painel (/admin/login), o e-mail e a senha.
               </p>
             </form>
           </Section>

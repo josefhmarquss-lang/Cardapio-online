@@ -1,6 +1,6 @@
 "use client";
 
-import { Camera, Loader2, Sparkles, Trash2 } from "lucide-react";
+import { Camera, ClipboardPaste, Loader2, Sparkles, Trash2 } from "lucide-react";
 import { useRef, useState } from "react";
 import { Sheet } from "@/components/ui/Sheet";
 import { centsToInput, money, parseMoney } from "@/lib/format";
@@ -17,6 +17,8 @@ export function MenuImporter({ enabled, primary = false }: { enabled: boolean; p
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState<"" | "reading" | "saving">("");
   const [files, setFiles] = useState<File[]>([]);
+  const [mode, setMode] = useState<"photo" | "text">("photo");
+  const [text, setText] = useState("");
   const [draft, setDraft] = useState<Cat[] | null>(null);
   const [error, setError] = useState("");
   const input = useRef<HTMLInputElement>(null);
@@ -26,6 +28,7 @@ export function MenuImporter({ enabled, primary = false }: { enabled: boolean; p
 
   const reset = () => {
     setFiles([]);
+    setText("");
     setDraft(null);
     setError("");
     setBusy("");
@@ -35,9 +38,14 @@ export function MenuImporter({ enabled, primary = false }: { enabled: boolean; p
     setError("");
     setBusy("reading");
     try {
-      const fd = new FormData();
-      for (const f of files) fd.append("files", await shrink(f, 2200), f.name || "cardapio");
-      const res = await fetch("/api/admin/menu-import", { method: "POST", body: fd });
+      let res: Response;
+      if (mode === "text") {
+        res = await fetch("/api/admin/menu-import", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text }) });
+      } else {
+        const fd = new FormData();
+        for (const f of files) fd.append("files", await shrink(f, 2000), f.name || "cardapio");
+        res = await fetch("/api/admin/menu-import", { method: "POST", body: fd });
+      }
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error || "Não foi possível ler o cardápio.");
       const menu = data as Extracted;
@@ -107,13 +115,13 @@ export function MenuImporter({ enabled, primary = false }: { enabled: boolean; p
           setOpen(true);
         }}
       >
-        <Sparkles className="size-4" /> Importar por foto
+        <Sparkles className="size-4" /> Importar cardápio
       </button>
       <Sheet
         open={open}
         onClose={() => !busy && setOpen(false)}
         wide
-        title="Montar o cardápio por foto"
+        title="Montar o cardápio automaticamente"
         footer={
           draft ? (
             <div className="flex flex-wrap items-center justify-between gap-3">
@@ -126,7 +134,7 @@ export function MenuImporter({ enabled, primary = false }: { enabled: boolean; p
             </div>
           ) : (
             <div className="flex justify-end">
-              <button type="button" className="btn-primary" disabled={!files.length || !!busy} onClick={read}>
+              <button type="button" className="btn-primary" disabled={(mode === "photo" ? !files.length : text.trim().length < 10) || !!busy} onClick={read}>
                 {busy === "reading" ? <Loader2 className="size-4 animate-spin" /> : <Sparkles className="size-4" />}
                 {busy === "reading" ? "Lendo o cardápio… (até 1 minuto)" : "Ler cardápio"}
               </button>
@@ -135,19 +143,59 @@ export function MenuImporter({ enabled, primary = false }: { enabled: boolean; p
         }
       >
         {error && (
-          <p role="alert" className="mb-4 rounded-xl bg-red-50 p-3 text-sm font-medium text-red-700">
+          <p role="alert" className="mx-5 mt-5 rounded-xl bg-red-50 p-3 text-sm font-medium text-red-700">
             {error}
           </p>
         )}
         {!draft ? (
-          <div className="space-y-4 text-left">
+          <div className="space-y-4 p-5 text-left">
+            <div role="tablist" className="grid grid-cols-2 gap-1 rounded-xl bg-stone-100 p-1">
+              {(
+                [
+                  ["photo", "Por foto", Camera],
+                  ["text", "Colar texto", ClipboardPaste],
+                ] as const
+              ).map(([m, label, Icon]) => (
+                <button
+                  key={m}
+                  type="button"
+                  role="tab"
+                  aria-selected={mode === m}
+                  disabled={!!busy}
+                  onClick={() => setMode(m)}
+                  className={`flex items-center justify-center gap-2 rounded-lg py-2 text-sm font-semibold ${mode === m ? "bg-white shadow-sm" : "text-stone-500"}`}
+                >
+                  <Icon className="size-4" /> {label}
+                </button>
+              ))}
+            </div>
+            {mode === "text" ? (
+              <>
+                <p className="text-sm text-stone-600">
+                  Copie o cardápio de onde ele estiver (WhatsApp, Instagram, site, bloco de notas) e cole tudo aqui de uma vez. A inteligência
+                  artificial separa as categorias, os produtos e os preços para você revisar.
+                </p>
+                <textarea
+                  aria-label="Texto do cardápio"
+                  rows={12}
+                  maxLength={20000}
+                  className="field font-mono text-sm"
+                  placeholder={"Ex.:\nLANCHES\nX-Burguer – pão, carne, queijo … R$ 18,00\nX-Tudo R$ 25\n\nBEBIDAS\nCoca lata 6,00"}
+                  value={text}
+                  disabled={!!busy}
+                  onChange={(e) => setText(e.target.value)}
+                />
+                <p className="text-right text-xs text-stone-400">{text.length.toLocaleString("pt-BR")} / 20.000</p>
+              </>
+            ) : (
+            <>
             <p className="text-sm text-stone-600">
-              Tire foto do seu cardápio impresso (ou envie as imagens dele). A inteligência artificial lê os nomes, descrições e preços e monta
-              tudo para você revisar. Depois é só colocar as fotos dos produtos.
+              Tire foto do seu cardápio impresso (ou envie as imagens dele). Pode mandar todas as páginas de uma vez: a inteligência artificial lê
+              os nomes, descrições e preços e separa tudo por categoria para você revisar.
             </p>
             <ul className="list-disc space-y-1 pl-5 text-sm text-stone-500">
               <li>Uma foto por página, de frente, com boa luz e sem cortar as bordas.</li>
-              <li>Até 6 fotos por vez.</li>
+              <li>Até 10 fotos por vez (dá para escolher várias de uma vez na galeria).</li>
             </ul>
             <input
               ref={input}
@@ -155,7 +203,7 @@ export function MenuImporter({ enabled, primary = false }: { enabled: boolean; p
               accept="image/*"
               multiple
               className="hidden"
-              onChange={(e) => setFiles((f) => [...f, ...Array.from(e.target.files || [])].slice(0, 6))}
+              onChange={(e) => setFiles((f) => [...f, ...Array.from(e.target.files || [])].slice(0, 10))}
             />
             <button
               type="button"
@@ -178,9 +226,11 @@ export function MenuImporter({ enabled, primary = false }: { enabled: boolean; p
                 ))}
               </ul>
             )}
+            </>
+            )}
           </div>
         ) : (
-          <div className="space-y-6 text-left">
+          <div className="space-y-6 p-5 text-left">
             <p className="rounded-xl bg-amber-50 p-3 text-sm text-amber-900">
               Confira nomes e preços antes de salvar: a leitura pode errar em fotos difíceis. Produtos com tamanhos viram uma opção “Tamanho”.
             </p>

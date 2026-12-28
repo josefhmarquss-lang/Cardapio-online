@@ -1,4 +1,5 @@
 import bcrypt from "bcryptjs";
+import crypto from "node:crypto";
 import { db } from "../db";
 import { HttpError } from "../errors";
 import { DEMO_MENU, DEMO_STORE } from "../demo-data";
@@ -9,6 +10,7 @@ export type NewStoreInput = {
   name: string;
   slug?: string;
   owner_name: string;
+  /** Vazio: a loja é criada sem acesso do dono, para preencher depois. */
   owner_email: string;
   owner_password: string;
   whatsapp?: string;
@@ -23,6 +25,10 @@ export type NewStoreInput = {
   };
 };
 
+/** E-mails provisórios de lojas criadas sem o acesso do dono (não servem para entrar). */
+export const PENDING_OWNER_DOMAIN = "acesso-pendente.invalid";
+export const isPendingOwnerEmail = (email: string | null | undefined) => !!email && email.endsWith("@" + PENDING_OWNER_DOMAIN);
+
 /** Confere se o endereço da loja e o e-mail estão livres. Retorna o endereço normalizado. */
 export function checkAvailability(nameOrSlug: string, email: string): string {
   const slug = slugify(nameOrSlug);
@@ -36,9 +42,12 @@ export function checkAvailability(nameOrSlug: string, email: string): string {
 
 /** Cadastra um estabelecimento e a conta do dono (usado pelo superadmin, pelo seed e pelo cadastro automático). */
 export function createStoreWithOwner(input: NewStoreInput): { storeId: number; slug: string } {
-  const slug = checkAvailability(input.slug || input.name, input.owner_email);
+  const pending = !input.owner_email.trim();
+  const email = pending ? `loja-${crypto.randomBytes(6).toString("hex")}@${PENDING_OWNER_DOMAIN}` : input.owner_email;
+  const slug = checkAvailability(input.slug || input.name, email);
   const d = db();
-  const hash = bcrypt.hashSync(input.owner_password, 12);
+  // sem acesso definido: senha aleatória que ninguém conhece
+  const hash = bcrypt.hashSync(pending ? crypto.randomBytes(24).toString("base64url") : input.owner_password, 12);
 
   return d.transaction(() => {
     const storeId = Number(
@@ -46,7 +55,7 @@ export function createStoreWithOwner(input: NewStoreInput): { storeId: number; s
         .lastInsertRowid,
     );
     d.prepare("INSERT INTO users (email, name, password_hash, role, store_id) VALUES (?, ?, ?, 'owner', ?)").run(
-      input.owner_email.trim().toLowerCase(),
+      email.trim().toLowerCase(),
       input.owner_name.trim(),
       hash,
       storeId,
@@ -102,10 +111,11 @@ function seedMenu(storeId: number) {
 }
 
 export function listStoresOverview() {
-  return db()
+  const rows = db()
     .prepare(
       `SELECT s.id, s.slug, s.name, s.is_active, s.created_at, s.logo_url, s.primary_color,
               (SELECT email FROM users u WHERE u.store_id = s.id AND u.role = 'owner' ORDER BY u.id LIMIT 1) AS owner_email,
+              (SELECT name FROM users u WHERE u.store_id = s.id AND u.role = 'owner' ORDER BY u.id LIMIT 1) AS owner_name,
               (SELECT COUNT(*) FROM products p WHERE p.store_id = s.id) AS products,
               (SELECT COUNT(*) FROM orders o WHERE o.store_id = s.id) AS orders,
               COALESCE(b.mode, 'manual') AS billing_mode, COALESCE(b.plan, 'profissional') AS plan,
@@ -128,7 +138,27 @@ export function listStoresOverview() {
     trial_ends_at: string | null;
     paid_until: string | null;
     canceled_at: string | null;
+    owner_name: string | null;
   }[];
+  return rows.map((r) => {
+    const owner_pending = isPendingOwnerEmail(r.owner_email);
+    return { ...r, owner_pending, owner_email: owner_pending ? null : r.owner_email };
+  });
+}
+
+/** Define (ou troca) o acesso do dono: nome, e-mail e senha. Encerra as sessões abertas. */
+export function setOwnerAccess(storeId: number, input: { name: string; email: string; password: string }) {
+  const d = db();
+  const owner = d.prepare("SELECT id FROM users WHERE store_id = ? AND role = 'owner' ORDER BY id LIMIT 1").get(storeId) as
+    | { id: number }
+    | undefined;
+  if (!owner) throw new HttpError(404, "Loja não encontrada.");
+  const email = input.email.trim().toLowerCase();
+  if (email.endsWith("@" + PENDING_OWNER_DOMAIN)) throw new HttpError(400, "E-mail inválido.");
+  const other = d.prepare("SELECT id FROM users WHERE email = ? AND id <> ?").get(email, owner.id);
+  if (other) throw new HttpError(409, "Já existe uma conta com este e-mail.");
+  d.prepare("UPDATE users SET email = ?, name = ?, password_hash = ? WHERE id = ?").run(email, input.name.trim(), bcrypt.hashSync(input.password, 12), owner.id);
+  d.prepare("DELETE FROM sessions WHERE user_id = ?").run(owner.id);
 }
 
 export function setStoreActive(storeId: number, active: boolean) {
