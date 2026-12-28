@@ -8,6 +8,7 @@ import { slugifyClient } from "./slug";
 import { api } from "./api";
 import { SuperAdmins, MyPassword } from "./SuperAdmins";
 import { PageHeader, Section, ToastProvider, useToast } from "./ui";
+import { publicOrigin } from "@/lib/public-url";
 
 type Row = {
   id: number;
@@ -75,7 +76,7 @@ function ResetRequests({ initial, onDone }: { initial: ResetRow[]; onDone: () =>
     try {
       const password = newPassword();
       await api(`/api/super/stores/${r.store_id}`, "PATCH", { new_password: password });
-      const msg = `Olá${r.owner_name ? `, ${r.owner_name.split(" ")[0]}` : ""}! Aqui é do suporte do Cardápio Pronto.\nSua senha do painel foi redefinida.\n\nPainel: ${window.location.origin}/admin/login\nE-mail: ${r.email}\nNova senha: ${password}\n\nDepois de entrar, você pode trocar a senha em "Minha conta".`;
+      const msg = `Olá${r.owner_name ? `, ${r.owner_name.split(" ")[0]}` : ""}! Aqui é do suporte do Cardápio Pronto.\nSua senha do painel foi redefinida.\n\nPainel: ${publicOrigin()}/admin/login\nE-mail: ${r.email}\nNova senha: ${password}\n\nDepois de entrar, você pode trocar a senha em "Minha conta".`;
       setDone((d) => ({ ...d, [r.id]: { password, link: r.whatsapp ? `https://wa.me/${waNumber(r.whatsapp)}?text=${encodeURIComponent(msg)}` : "" } }));
       toast("ok", "Senha nova criada. Agora envie para o cliente.");
       onDone();

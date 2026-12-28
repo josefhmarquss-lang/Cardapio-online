@@ -11,6 +11,7 @@ import { PixBox, PixLogo } from "./PixBox";
 import { rememberOrder } from "./MyOrders";
 import { ReceiptButton } from "./ReceiptButton";
 import type { CartLine, PublicStore } from "./types";
+import { publicOrigin } from "@/lib/public-url";
 
 type Customer = {
   name: string;
@@ -430,7 +431,7 @@ function Checkout({
 function Done({ store, order }: { store: PublicStore; order: Order }) {
   const trackPath = `/${store.slug}/pedido/${order.public_token}`;
   const [origin, setOrigin] = useState("");
-  useEffect(() => setOrigin(window.location.origin), []);
+  useEffect(() => setOrigin(publicOrigin()), []);
   const message = buildWhatsappMessage(store.name, order, origin ? origin + trackPath : undefined);
   const hasWhats = onlyDigits(store.whatsapp).length >= 10;
   const showPix = order.payment_method === "pix" && !!(store.pix_key || store.pix_qr_url);

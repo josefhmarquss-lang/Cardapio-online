@@ -6,6 +6,7 @@ import { slugifyClient } from "@/components/admin/slug";
 import { formatCpfCnpj, isValidCpfCnpj } from "@/lib/cpf";
 import { money, onlyDigits } from "@/lib/format";
 import { PLANS, type PlanId } from "@/lib/plans";
+import { publicHost } from "@/lib/public-url";
 
 export function SignupForm({ initialPlan, trialDays, firstDue }: { initialPlan: PlanId; trialDays: number; firstDue: string }) {
   const [plan, setPlan] = useState<PlanId>(initialPlan);
@@ -16,7 +17,7 @@ export function SignupForm({ initialPlan, trialDays, firstDue }: { initialPlan: 
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [origin, setOrigin] = useState("");
-  useEffect(() => setOrigin(window.location.host), []);
+  useEffect(() => setOrigin(publicHost()), []);
 
   const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement>) => {
     let v = e.target.value;

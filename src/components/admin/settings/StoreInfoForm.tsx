@@ -8,6 +8,7 @@ import { api } from "../api";
 import { slugifyClient } from "../slug";
 import { PageHeader, SaveBar, Section, Toggle, useToast } from "../ui";
 import { useStoreForm } from "./useStoreForm";
+import { publicOrigin } from "@/lib/public-url";
 
 const FIELDS = [
   "name",
@@ -34,7 +35,7 @@ export function StoreInfoForm({ store }: { store: Store }) {
   const v = f.values;
   const toast = useToast();
   const [origin, setOrigin] = useState("");
-  useEffect(() => setOrigin(window.location.origin), []);
+  useEffect(() => setOrigin(publicOrigin()), []);
   const [slug, setSlug] = useState(store.slug);
   const [editingSlug, setEditingSlug] = useState(false);
   const [draftSlug, setDraftSlug] = useState(store.slug);
