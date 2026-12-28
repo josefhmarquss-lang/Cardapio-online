@@ -35,6 +35,45 @@ export async function shrink(file: File, maxSide: number): Promise<Blob> {
   return blob.size < file.size ? blob : file;
 }
 
+/** Abre a foto mesmo quando createImageBitmap não entende o formato (ex.: HEIC no Safari). */
+async function decode(file: Blob): Promise<CanvasImageSource & { width: number; height: number }> {
+  const bmp = await createImageBitmap(file).catch(() => null);
+  if (bmp) return bmp;
+  const url = URL.createObjectURL(file);
+  try {
+    const img = new Image();
+    img.src = url;
+    await img.decode();
+    return Object.assign(img, { width: img.naturalWidth, height: img.naturalHeight });
+  } finally {
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+}
+
+/**
+ * Foto para a leitura do cardápio: sempre JPG leve (~1600 px), que todo celular
+ * consegue gerar e a IA aceita. Evita fotos pesadas ou em formato HEIC.
+ */
+export async function photoForReading(file: File): Promise<Blob> {
+  let src;
+  try {
+    src = await decode(file);
+  } catch {
+    throw new Error(`Não conseguimos abrir a foto "${file.name || "do cardápio"}". Tente tirar um print da foto e enviar o print.`);
+  }
+  const scale = Math.min(1, 1600 / Math.max(src.width, src.height));
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.round(src.width * scale);
+  canvas.height = Math.round(src.height * scale);
+  const ctx = canvas.getContext("2d")!;
+  ctx.fillStyle = "#fff";
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.drawImage(src, 0, 0, canvas.width, canvas.height);
+  const blob = await new Promise<Blob | null>((r) => canvas.toBlob(r, "image/jpeg", 0.85));
+  if (!blob) throw new Error("Não conseguimos preparar a foto. Tente outra.");
+  return blob;
+}
+
 export async function uploadImage(file: File, maxSide = 1400): Promise<string> {
   if (!file.type.startsWith("image/")) throw new Error("Escolha um arquivo de imagem (JPG, PNG ou WEBP).");
   const blob = await shrink(file, maxSide);

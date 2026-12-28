@@ -4,7 +4,7 @@ import { Camera, ClipboardPaste, Loader2, Sparkles, Trash2 } from "lucide-react"
 import { useRef, useState } from "react";
 import { Sheet } from "@/components/ui/Sheet";
 import { centsToInput, money, parseMoney } from "@/lib/format";
-import { shrink } from "./api";
+import { photoForReading } from "./api";
 import { useToast } from "./ui";
 
 type Size = { name: string; price_cents: number };
@@ -43,7 +43,7 @@ export function MenuImporter({ enabled, primary = false }: { enabled: boolean; p
         res = await fetch("/api/admin/menu-import", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text }) });
       } else {
         const fd = new FormData();
-        for (const f of files) fd.append("files", await shrink(f, 2000), f.name || "cardapio");
+        for (const [i, f] of files.entries()) fd.append("files", await photoForReading(f), `pagina-${i + 1}.jpg`);
         res = await fetch("/api/admin/menu-import", { method: "POST", body: fd });
       }
       const data = await res.json().catch(() => ({}));

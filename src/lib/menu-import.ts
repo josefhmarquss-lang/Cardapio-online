@@ -80,10 +80,10 @@ async function extractMenu(content: Content[]): Promise<ExtractedMenu> {
   try {
     response = await client.beta.messages.parse({
       model: MODEL,
-      max_tokens: 16000,
+      max_tokens: 20000,
       betas: ["server-side-fallback-2026-07-01"],
       fallbacks: "default",
-      output_config: { effort: "medium", format: betaZodOutputFormat(ExtractedMenu) },
+      output_config: { effort: "low", format: betaZodOutputFormat(ExtractedMenu) },
       messages: [
         {
           role: "user",
@@ -105,7 +105,7 @@ async function extractMenu(content: Content[]): Promise<ExtractedMenu> {
     throw e;
   }
   if (response.stop_reason !== "end_turn" || !response.parsed_output) {
-    console.warn("[importar cardapio] resposta sem resultado:", response.stop_reason);
+    console.warn("[importar cardapio] resposta sem resultado:", response.stop_reason, JSON.stringify(response.usage));
     throw new HttpError(422, "Não conseguimos ler esse cardápio. Tente fotos mais nítidas (ou um texto mais completo).");
   }
   return response.parsed_output;
