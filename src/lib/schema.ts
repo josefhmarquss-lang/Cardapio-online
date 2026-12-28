@@ -201,6 +201,21 @@ CREATE TABLE IF NOT EXISTS site_events (
 CREATE INDEX IF NOT EXISTS idx_site_events_day ON site_events(day);
 
 -- Endereços antigos de cada loja: continuam funcionando e levam para o endereço atual.
+CREATE TABLE IF NOT EXISTS app_kv (k TEXT PRIMARY KEY, v TEXT NOT NULL);
+
+-- Aparelhos do lojista que recebem notificação de pedido novo (Web Push).
+CREATE TABLE IF NOT EXISTS push_subscriptions (
+  id         INTEGER PRIMARY KEY AUTOINCREMENT,
+  store_id   INTEGER NOT NULL REFERENCES stores(id) ON DELETE CASCADE,
+  user_id    INTEGER REFERENCES users(id) ON DELETE CASCADE,
+  endpoint   TEXT NOT NULL UNIQUE,
+  p256dh     TEXT NOT NULL,
+  auth       TEXT NOT NULL,
+  device     TEXT NOT NULL DEFAULT '',
+  created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
+);
+CREATE INDEX IF NOT EXISTS idx_push_store ON push_subscriptions(store_id);
+
 CREATE TABLE IF NOT EXISTS store_slug_aliases (
   old_slug   TEXT PRIMARY KEY,
   store_id   INTEGER NOT NULL REFERENCES stores(id) ON DELETE CASCADE,

@@ -3,6 +3,8 @@ import { storeIsOperational } from "@/lib/repo/billing";
 import { createOrder } from "@/lib/repo/orders";
 import { getStoreBySlug, slugAliasTarget } from "@/lib/repo/stores";
 import { orderSchema } from "@/lib/validation";
+import { money } from "@/lib/format";
+import { notifyStore } from "@/lib/push";
 
 export const POST = route(async (req, ctx: RouteContext<"/api/public/stores/[slug]/orders">) => {
   const slug = (await ctx.params).slug;
@@ -13,6 +15,13 @@ export const POST = route(async (req, ctx: RouteContext<"/api/public/stores/[slu
   rateLimit(`order:${clientIp(req)}`, 12, 10 * 60_000);
   const input = orderSchema.parse(await readJson(req));
   const order = createOrder(store, input);
+  // avisa o celular do lojista (sem esperar: não atrasa o pedido do cliente)
+  void notifyStore(store.id, {
+    title: `🔔 Novo pedido #${order.number}`,
+    body: `${order.customer_name} · ${money(order.total_cents)} · ${order.fulfillment === "delivery" ? "Entrega" : "Retirada"}`,
+    url: "/admin",
+    tag: `pedido-${order.id}`,
+  });
   return json(
     {
       order: {

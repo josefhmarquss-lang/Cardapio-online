@@ -24,6 +24,7 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState } f
 import { BRAND } from "@/lib/brand";
 import { formatYmd, type BillingState } from "@/lib/billing-state";
 import { api } from "./api";
+import { PushBanner, PushMenuItem } from "./PushToggle";
 import { ToastProvider } from "./ui";
 
 const TABS = [
@@ -224,6 +225,7 @@ export function AdminShell({
       </div>
       {nav}
       <div className="mt-auto space-y-1 border-t border-white/10 pt-4">
+        <PushMenuItem />
         <button onClick={toggleSound} className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold text-stone-300 hover:bg-white/5">
           {sound ? <Bell className="size-[18px]" /> : <BellOff className="size-[18px]" />}
           Som de pedidos: {sound ? "ligado" : "desligado"}
@@ -273,6 +275,7 @@ export function AdminShell({
           <main className="pb-[calc(5rem+env(safe-area-inset-bottom))] lg:pb-0 lg:pl-64">
             <BillingBanner billing={billing} path={path} />
             <div className="mx-auto max-w-6xl px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
+              {path === "/admin" && <PushBanner />}
               {billing.state.kind === "locked" && !UNLOCKED_PATHS.includes(path) ? <LockedScreen /> : children}
             </div>
           </main>
@@ -307,7 +310,7 @@ export function AdminShell({
           </nav>
 
           {sound && !audioReady && (
-            <div className="pointer-events-none fixed left-4 right-4 top-[calc(4.25rem+env(safe-area-inset-top))] z-40 flex items-center justify-center gap-2 rounded-full bg-amber-100 px-3.5 py-2 text-xs font-semibold text-amber-900 shadow-lg ring-1 ring-amber-200 lg:bottom-4 lg:left-[17rem] lg:right-auto lg:top-auto">
+            <div className="pointer-events-none fixed bottom-[calc(5.5rem+env(safe-area-inset-bottom))] left-4 right-4 z-40 flex items-center justify-center gap-2 rounded-full bg-amber-100 px-3.5 py-2 text-xs font-semibold text-amber-900 shadow-lg ring-1 ring-amber-200 lg:bottom-4 lg:left-[17rem] lg:right-auto">
               <Bell className="size-3.5" /> Toque na tela para ativar o som de novos pedidos
             </div>
           )}
