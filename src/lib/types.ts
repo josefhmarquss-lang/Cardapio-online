@@ -17,7 +17,7 @@ export type DayHours = { day: number; open: string; close: string; closed: boole
 export type DeliveryZone = { id: string; name: string; fee_cents: number };
 
 export type OpenMode = "auto" | "open" | "closed";
-export type FontStyle = "modern" | "classic" | "rustic";
+export type FontStyle = "modern" | "classic" | "rustic" | "elegant" | "fun" | "script";
 export type PaymentMethod = "pix" | "cash" | "card";
 export type Fulfillment = "delivery" | "pickup";
 export type OrderStatus = "new" | "received" | "preparing" | "out_for_delivery" | "completed" | "cancelled";

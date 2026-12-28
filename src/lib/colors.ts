@@ -18,15 +18,23 @@ export function isDark(hex: string): boolean {
 
 export function storeThemeVars(s: { primary_color: string; accent_color: string; background_color: string }) {
   const dark = isDark(s.background_color);
-  return {
-    "--brand": s.primary_color,
-    "--brand-fg": readableOn(s.primary_color),
-    "--accent": s.accent_color,
-    "--accent-fg": readableOn(s.accent_color),
-    "--page": s.background_color,
-    "--ink": dark ? "#f5f5f4" : "#1c1917",
-    "--ink-soft": dark ? "#d6d3d1" : "#57534e",
-    "--card": dark ? "rgba(255,255,255,0.06)" : "#ffffff",
-    "--line": dark ? "rgba(255,255,255,0.12)" : "rgba(28,25,23,0.10)",
-  } as React.CSSProperties;
+  const v: Record<string, string> = {
+    brand: s.primary_color,
+    "brand-fg": readableOn(s.primary_color),
+    accent: s.accent_color,
+    "accent-fg": readableOn(s.accent_color),
+    page: s.background_color,
+    ink: dark ? "#f5f5f4" : "#1c1917",
+    "ink-soft": dark ? "#d6d3d1" : "#57534e",
+    card: dark ? "rgba(255,255,255,0.06)" : "#ffffff",
+    line: dark ? "rgba(255,255,255,0.12)" : "rgba(28,25,23,0.10)",
+  };
+  // As cores do tema (--color-*) são calculadas na raiz da página; por isso
+  // elas também precisam ser definidas aqui, senão a cor da loja não aparece.
+  const out: Record<string, string> = {};
+  for (const [k, val] of Object.entries(v)) {
+    out[`--${k}`] = val;
+    out[`--color-${k === "ink" ? "ink-main" : k}`] = val;
+  }
+  return out as React.CSSProperties;
 }

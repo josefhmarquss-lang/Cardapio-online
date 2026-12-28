@@ -5,6 +5,7 @@ import { HttpError, json, readJson, route } from "@/lib/http";
 import { PLANS } from "@/lib/plans";
 import { planOf } from "@/lib/repo/billing";
 import { createCategory, createProduct, listCategories, listProducts } from "@/lib/repo/catalog";
+import { stockPhotoFor } from "@/lib/stock-photos";
 
 const cents = z.number().int().min(0).max(100_000_00);
 const text = (max: number) => z.string().trim().max(max);
@@ -62,7 +63,8 @@ export const POST = route(async (req) => {
           name: p.name,
           description: p.description,
           price_cents: base,
-          image_url: null,
+          // foto ilustrativa do banco grátis (o dono troca depois pela real)
+          image_url: stockPhotoFor(p.name, p.description, cat.name),
           is_available: true,
           is_featured: false,
           tag: "",

@@ -1,11 +1,15 @@
 import type { Metadata, Viewport } from "next";
-import { Fraunces, Oswald, Plus_Jakarta_Sans } from "next/font/google";
+import { Fraunces, Fredoka, Oswald, Pacifico, Playfair_Display, Plus_Jakarta_Sans } from "next/font/google";
 import { BRAND } from "@/lib/brand";
 import "./globals.css";
 
 const jakarta = Plus_Jakarta_Sans({ variable: "--font-jakarta", subsets: ["latin"] });
 const fraunces = Fraunces({ variable: "--font-fraunces", subsets: ["latin"], weight: ["500", "600", "700", "800"] });
 const oswald = Oswald({ variable: "--font-oswald", subsets: ["latin"], weight: ["500", "600", "700"] });
+// fontes extras para o título do cardápio (só baixadas quando usadas)
+const playfair = Playfair_Display({ variable: "--font-playfair", subsets: ["latin"], weight: ["600", "700"], preload: false });
+const fredoka = Fredoka({ variable: "--font-fredoka", subsets: ["latin"], weight: ["500", "600", "700"], preload: false });
+const pacifico = Pacifico({ variable: "--font-pacifico", subsets: ["latin"], weight: "400", preload: false });
 
 const DESCRIPTION =
   "Seu Cardápio Online: crie o cardápio digital do seu restaurante, lanchonete ou pizzaria e receba pedidos prontos no WhatsApp, com Pix e sem comissão por pedido. Teste grátis.";
@@ -35,7 +39,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="pt-BR" className={`${jakarta.variable} ${fraunces.variable} ${oswald.variable} h-full antialiased`}>
+    <html lang="pt-BR" className={`${jakarta.variable} ${fraunces.variable} ${oswald.variable} ${playfair.variable} ${fredoka.variable} ${pacifico.variable} h-full antialiased`}>
       <body className="min-h-full">{children}</body>
     </html>
   );

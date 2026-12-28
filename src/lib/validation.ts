@@ -46,7 +46,7 @@ export function storePatchSchema(storeId: number) {
       primary_color: z.string().regex(HEX_RE),
       accent_color: z.string().regex(HEX_RE),
       background_color: z.string().regex(HEX_RE),
-      font_style: z.enum(["modern", "classic", "rustic"]),
+      font_style: z.enum(["modern", "classic", "rustic", "elegant", "fun", "script"]),
       whatsapp: z.string().trim().regex(/^[\d\s()+-]{0,20}$/, "número inválido"),
       phone: text(30),
       instagram: text(60),

@@ -21,6 +21,9 @@ const FONTS: { value: FontStyle; label: string; cls: string }[] = [
   { value: "modern", label: "Moderna", cls: "font-store-modern" },
   { value: "classic", label: "Clássica", cls: "font-store-classic" },
   { value: "rustic", label: "Marcante", cls: "font-store-rustic" },
+  { value: "elegant", label: "Elegante", cls: "font-store-elegant" },
+  { value: "fun", label: "Divertida", cls: "font-store-fun" },
+  { value: "script", label: "Manuscrita", cls: "font-store-script" },
 ];
 
 export function AppearanceForm({ store }: { store: Store }) {
@@ -74,7 +77,7 @@ export function AppearanceForm({ store }: { store: Store }) {
             </div>
           </Section>
           <Section title="Estilo do título" description="Fonte usada no nome da loja e nas categorias.">
-            <div className="grid grid-cols-3 gap-2">
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
               {FONTS.map((ft) => (
                 <button
                   key={ft.value}
@@ -82,7 +85,7 @@ export function AppearanceForm({ store }: { store: Store }) {
                   onClick={() => f.set("font_style", ft.value)}
                   className={`rounded-xl border-2 p-3 text-center transition ${v.font_style === ft.value ? "border-orange-500 bg-orange-50" : "border-stone-200"}`}
                 >
-                  <span className={`block text-xl font-bold ${ft.cls}`}>{store.name.split(" ")[0]}</span>
+                  <span className={`block truncate text-xl font-bold ${ft.cls}`}>{store.name.split(" ")[0]}</span>
                   <span className="text-xs text-stone-500">{ft.label}</span>
                 </button>
               ))}

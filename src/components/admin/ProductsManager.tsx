@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowDown, ArrowUp, Copy, Pencil, Pizza, Plus, Search, Star, Trash2 } from "lucide-react";
+import { ArrowDown, ArrowUp, Copy, ImagePlus, Loader2, Pencil, Pizza, Plus, Search, Star, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { money } from "@/lib/format";
@@ -25,6 +25,24 @@ export function ProductsManager({
   const [query, setQuery] = useState("");
   const [cat, setCat] = useState<number | "all">("all");
   const toast = useToast();
+  const [filling, setFilling] = useState(false);
+  const withoutPhoto = products.filter((p) => !p.image_url).length;
+
+  async function fillPhotos() {
+    setFilling(true);
+    try {
+      const r = await api<{ filled: number; missing: number }>("/api/admin/products/stock-photos", "POST");
+      if (!r.filled) toast("error", "Não encontramos fotos prontas para esses produtos. Coloque as fotos manualmente.");
+      else {
+        toast("ok", `${r.filled} foto(s) ilustrativa(s) colocada(s).${r.missing ? ` ${r.missing} ficaram sem foto.` : ""}`);
+        setTimeout(() => window.location.reload(), 900);
+      }
+    } catch (e) {
+      toast("error", e instanceof Error ? e.message : "Erro.");
+    } finally {
+      setFilling(false);
+    }
+  }
 
   const grouped = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -122,6 +140,18 @@ export function ProductsManager({
           </button>
         </div>
       </PageHeader>
+
+      {withoutPhoto > 0 && (
+        <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-sky-200 bg-sky-50 px-4 py-3 text-sm text-sky-950">
+          <p>
+            <strong>{withoutPhoto === 1 ? "1 produto sem foto." : `${withoutPhoto} produtos sem foto.`}</strong> Cardápio com foto vende mais: coloque
+            uma ilustração pronta (pizzas, bebidas e sobremesas comuns) e troque pela foto real quando tiver.
+          </p>
+          <button className="btn-outline bg-white" onClick={fillPhotos} disabled={filling}>
+            {filling ? <Loader2 className="size-4 animate-spin" /> : <ImagePlus className="size-4" />} Colocar fotos ilustrativas
+          </button>
+        </div>
+      )}
 
       <div className="mb-5 flex flex-col gap-3 sm:flex-row sm:items-center">
         <div className="relative sm:w-72">

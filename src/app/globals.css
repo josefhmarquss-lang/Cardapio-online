@@ -56,6 +56,9 @@ body {
 .font-store-modern { font-family: var(--font-sans); letter-spacing: -0.02em; }
 .font-store-classic { font-family: var(--font-serif); letter-spacing: -0.01em; }
 .font-store-rustic { font-family: var(--font-impact); letter-spacing: 0.01em; text-transform: uppercase; }
+.font-store-elegant { font-family: var(--font-playfair), Georgia, serif; letter-spacing: -0.01em; }
+.font-store-fun { font-family: var(--font-fredoka), ui-rounded, sans-serif; letter-spacing: 0; }
+.font-store-script { font-family: var(--font-pacifico), cursive; font-weight: 400 !important; letter-spacing: 0; }
 
 .no-scrollbar::-webkit-scrollbar { display: none; }
 .no-scrollbar { scrollbar-width: none; }
