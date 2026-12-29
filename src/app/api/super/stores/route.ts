@@ -1,12 +1,13 @@
 import { z } from "zod";
 import { requireSuperadmin } from "@/lib/auth";
+import { storesFor } from "@/lib/team";
 import { HttpError, json, readJson, route } from "@/lib/http";
-import { createStoreWithOwner, listStoresOverview } from "@/lib/repo/platform";
+import { createStoreWithOwner } from "@/lib/repo/platform";
 import { passwordSchema } from "@/lib/validation";
 
 export const GET = route(async () => {
-  await requireSuperadmin();
-  return json({ stores: listStoresOverview() });
+  const user = await requireSuperadmin();
+  return json({ stores: storesFor(user.id) });
 });
 
 const schema = z.object({

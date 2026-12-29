@@ -192,19 +192,26 @@ export function createSuperadmin(email: string, name: string, password: string) 
 
 export function listSuperadmins() {
   return db()
-    .prepare("SELECT id, email, name, created_at FROM users WHERE role = 'superadmin' ORDER BY id")
-    .all() as { id: number; email: string; name: string; created_at: string }[];
+    .prepare(
+      `SELECT u.id, u.email, u.name, u.created_at, EXISTS(SELECT 1 FROM app_kv WHERE k = 'equipe:' || u.id) AS stores_only
+         FROM users u WHERE u.role = 'superadmin' ORDER BY u.id`,
+    )
+    .all()
+    .map((r) => ({ ...(r as { id: number; email: string; name: string; created_at: string }), stores_only: !!(r as { stores_only: number }).stores_only }));
 }
 
 /** Cadastro pelo painel: não sobrescreve contas existentes. */
-export function addSuperadmin(email: string, name: string, password: string) {
+export function addSuperadmin(email: string, name: string, password: string, storesOnly = false) {
   const d = db();
-  if (d.prepare("SELECT 1 FROM users WHERE email = ?").get(email.trim())) throw new HttpError(409, "Já existe uma conta com este e-mail.");
-  d.prepare("INSERT INTO users (email, name, password_hash, role) VALUES (?, ?, ?, 'superadmin')").run(
-    email.trim().toLowerCase(),
-    name.trim(),
-    bcrypt.hashSync(password, 12),
-  );
+  if (d.prepare("SELECT 1 FROM users WHERE email = ?").get(email.trim().toLowerCase())) throw new HttpError(409, "Já existe uma conta com este e-mail.");
+  d.transaction(() => {
+    const r = d.prepare("INSERT INTO users (email, name, password_hash, role) VALUES (?, ?, ?, 'superadmin')").run(
+      email.trim().toLowerCase(),
+      name.trim(),
+      bcrypt.hashSync(password, 12),
+    );
+    if (storesOnly) d.prepare("INSERT OR REPLACE INTO app_kv (k, v) VALUES (?, '1')").run(`equipe:${r.lastInsertRowid}`);
+  })();
 }
 
 export function removeSuperadmin(id: number, requesterId: number) {
@@ -214,4 +221,5 @@ export function removeSuperadmin(id: number, requesterId: number) {
   if (!row || row.role !== "superadmin") throw new HttpError(404, "Administrador não encontrado.");
   // as sessões são apagadas junto (ON DELETE CASCADE)
   d.prepare("DELETE FROM users WHERE id = ? AND role = 'superadmin'").run(id);
+  d.prepare("DELETE FROM app_kv WHERE k = ?").run(`equipe:${id}`);
 }

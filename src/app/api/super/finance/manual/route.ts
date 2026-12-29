@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { requireSuperadmin } from "@/lib/auth";
+import { requireFullSuperadmin } from "@/lib/auth";
 import { json, readJson, route } from "@/lib/http";
 import { addManualPayment, deleteManualPayment, financeOverview } from "@/lib/repo/finance";
 
@@ -11,13 +11,13 @@ const schema = z.object({
 });
 
 export const POST = route(async (req) => {
-  await requireSuperadmin();
+  await requireFullSuperadmin();
   addManualPayment(schema.parse(await readJson(req)));
   return json(financeOverview(), { status: 201 });
 });
 
 export const DELETE = route(async (req) => {
-  await requireSuperadmin();
+  await requireFullSuperadmin();
   const { id } = z.object({ id: z.number().int().positive() }).parse(await readJson(req));
   deleteManualPayment(id);
   return json(financeOverview());

@@ -1,10 +1,10 @@
-import { requireSuperadmin } from "@/lib/auth";
+import { requireFullSuperadmin } from "@/lib/auth";
 import { route } from "@/lib/http";
 import { clientsCsv, financeOverview, paymentsCsv } from "@/lib/repo/finance";
 import { todayYmd } from "@/lib/billing-state";
 
 export const GET = route(async (req) => {
-  await requireSuperadmin();
+  await requireFullSuperadmin();
   const type = req.nextUrl.searchParams.get("tipo") === "pagamentos" ? "pagamentos" : "clientes";
   const o = financeOverview();
   const body = type === "pagamentos" ? paymentsCsv(o) : clientsCsv(o);

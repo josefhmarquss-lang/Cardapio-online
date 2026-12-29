@@ -1,6 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { SuperShell } from "@/components/admin/SuperShell";
-import { requireSuperadminPage } from "@/lib/auth";
+import { isStoresOnlyAdmin, requireSuperadminPage } from "@/lib/auth";
 
 export const metadata: Metadata = {
   robots: { index: false },
@@ -13,5 +13,5 @@ export const viewport: Viewport = { themeColor: "#0c0a09", viewportFit: "cover" 
 
 export default async function SuperLayout({ children }: LayoutProps<"/super">) {
   const user = await requireSuperadminPage();
-  return <SuperShell email={user.email}>{children}</SuperShell>;
+  return <SuperShell email={user.email} storesOnly={isStoresOnlyAdmin(user.id)}>{children}</SuperShell>;
 }

@@ -172,7 +172,7 @@ function SummaryTiles({ s }: { s: Summary }) {
   );
 }
 
-export function SuperDashboard(props: { summary: Summary; email: string; myId: number; initial: Row[]; admins: AdminRow[]; payments: Payments; resets: ResetRow[] }) {
+export function SuperDashboard(props: { summary: Summary | null; email: string; myId: number; initial: Row[]; admins: AdminRow[]; payments: Payments | null; resets: ResetRow[]; storesOnly?: boolean }) {
   return (
     <ToastProvider>
       <Inner {...props} />
@@ -180,7 +180,7 @@ export function SuperDashboard(props: { summary: Summary; email: string; myId: n
   );
 }
 
-function Inner({ summary, myId, initial, admins, payments, resets }: { summary: Summary; email: string; myId: number; initial: Row[]; admins: AdminRow[]; payments: Payments; resets: ResetRow[] }) {
+function Inner({ summary, myId, initial, admins, payments, resets, storesOnly = false }: { summary: Summary | null; email: string; myId: number; initial: Row[]; admins: AdminRow[]; payments: Payments | null; resets: ResetRow[]; storesOnly?: boolean }) {
   const [rows, setRows] = useState(initial);
   const [form, setForm] = useState({ name: "", slug: "", owner_name: "", owner_email: "", owner_password: "", whatsapp: "", template: "blank" as "blank" | "pizzaria", plan: "profissional" as PlanId });
   const [slugTouched, setSlugTouched] = useState(false);
@@ -313,9 +313,9 @@ function Inner({ summary, myId, initial, admins, payments, resets }: { summary: 
   return (
     <>
         <PageHeader title="Estabelecimentos" description="Cadastre clientes e entregue o acesso ao painel de cada loja." />
-        <SummaryTiles s={summary} />
+        {summary && <SummaryTiles s={summary} />}
         <ResetRequests initial={resets} onDone={() => {}} />
-        <div
+        {payments && <div
           className={`mb-6 rounded-2xl border px-4 py-3 text-sm ${
             payments.status === "production" ? "border-emerald-200 bg-emerald-50 text-emerald-900" : payments.status === "sandbox" ? "border-amber-200 bg-amber-50 text-amber-900" : "border-stone-200 bg-white text-stone-700"
           }`}
@@ -328,7 +328,7 @@ function Inner({ summary, myId, initial, admins, payments, resets }: { summary: 
             (payments.homeButtons
               ? "Os botões dos planos na página inicial levam para /assinar."
               : "Os botões dos planos na página inicial continuam em “Falar com a gente”.")}
-        </div>
+        </div>}
         {pending.length > 0 && (
           <div className="mb-6 flex items-start gap-3 rounded-2xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-950">
             <AlertTriangle className="mt-0.5 size-5 shrink-0 text-amber-600" />
@@ -377,8 +377,8 @@ function Inner({ summary, myId, initial, admins, payments, resets }: { summary: 
                             <UserPlus className="size-3" /> Definir acesso do dono
                           </button>
                         )}
-                        <BillingBadge r={r} />
-                        <select
+                        {!storesOnly && <BillingBadge r={r} />}
+                        {!storesOnly && <select
                           className="rounded border border-stone-200 bg-white px-1 py-0.5 text-[11px] font-semibold"
                           value={r.plan}
                           onChange={(e) => changePlan(r, e.target.value as PlanId)}
@@ -389,8 +389,8 @@ function Inner({ summary, myId, initial, admins, payments, resets }: { summary: 
                               {PLANS[id].name}
                             </option>
                           ))}
-                        </select>
-                        {r.billing_mode === "asaas" && (
+                        </select>}
+                        {!storesOnly && r.billing_mode === "asaas" && (
                           <button className="text-[11px] font-semibold text-stone-500 underline" onClick={() => makeManual(r)}>
                             passar para cobrança manual
                           </button>
@@ -411,10 +411,10 @@ function Inner({ summary, myId, initial, admins, payments, resets }: { summary: 
                           <KeyRound className="size-4" />
                         </button>
                       )}
-                      <button className={`btn-ghost px-2.5 ${r.is_active ? "text-red-600" : "text-emerald-600"}`} onClick={() => toggle(r)} title={r.is_active ? "Desativar" : "Reativar"}>
+                      {!storesOnly && <button className={`btn-ghost px-2.5 ${r.is_active ? "text-red-600" : "text-emerald-600"}`} onClick={() => toggle(r)} title={r.is_active ? "Desativar" : "Reativar"}>
                         <Power className="size-4" />
-                      </button>
-                      {!r.is_active && (
+                      </button>}
+                      {!storesOnly && !r.is_active && (
                         <button className="btn-ghost px-2.5 text-red-700 hover:bg-red-50" onClick={() => removeStore(r)} title="Excluir definitivamente">
                           <Trash2 className="size-4" />
                         </button>
@@ -477,7 +477,7 @@ function Inner({ summary, myId, initial, admins, payments, resets }: { summary: 
                   <option value="pizzaria">Modelo de pizzaria (produtos de exemplo)</option>
                 </select>
               </div>
-              <div>
+              {!storesOnly && <div>
                 <label className="label">Plano</label>
                 <select className="field" value={form.plan} onChange={(e) => setForm({ ...form, plan: e.target.value as PlanId })}>
                   {(Object.keys(PLANS) as PlanId[]).map((id) => (
@@ -487,7 +487,7 @@ function Inner({ summary, myId, initial, admins, payments, resets }: { summary: 
                   ))}
                 </select>
                 <p className="hint">Lojas cadastradas aqui ficam em cobrança manual: você recebe do cliente por fora.</p>
-              </div>
+              </div>}
               <button className="btn-primary w-full" disabled={busy}>
                 {busy ? <Loader2 className="size-4 animate-spin" /> : <Plus className="size-4" />} Cadastrar loja
               </button>
@@ -496,8 +496,8 @@ function Inner({ summary, myId, initial, admins, payments, resets }: { summary: 
               </p>
             </form>
           </Section>
-          <SuperAdmins initial={admins} myId={myId} />
-          <MyPassword />
+          {!storesOnly && <SuperAdmins initial={admins} myId={myId} />}
+          <MyPassword simple={storesOnly} />
           </div>
         </div>
     </>

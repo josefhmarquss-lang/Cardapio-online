@@ -5,11 +5,11 @@ import { useState } from "react";
 import { api } from "./api";
 import { Section, useToast } from "./ui";
 
-type Admin = { id: number; email: string; name: string; created_at: string };
+type Admin = { id: number; email: string; name: string; created_at: string; stores_only?: boolean };
 
 export function SuperAdmins({ initial, myId }: { initial: Admin[]; myId: number }) {
   const [admins, setAdmins] = useState(initial);
-  const [form, setForm] = useState({ name: "", email: "", password: "" });
+  const [form, setForm] = useState({ name: "", email: "", password: "", stores_only: false });
   const [busy, setBusy] = useState(false);
   const toast = useToast();
 
@@ -19,7 +19,7 @@ export function SuperAdmins({ initial, myId }: { initial: Admin[]; myId: number 
     try {
       const r = await api<{ admins: Admin[] }>("/api/super/admins", "POST", form);
       setAdmins(r.admins);
-      setForm({ name: "", email: "", password: "" });
+      setForm({ name: "", email: "", password: "", stores_only: false });
       toast("ok", "Administrador adicionado. Envie o e-mail e a senha para a pessoa.");
     } catch (err) {
       toast("error", err instanceof Error ? err.message : "Erro.");
@@ -48,6 +48,7 @@ export function SuperAdmins({ initial, myId }: { initial: Admin[]; myId: number 
             <div className="min-w-0 flex-1">
               <p className="truncate text-sm font-semibold">{a.name || a.email}</p>
               {a.name && <p className="truncate text-xs text-stone-500">{a.email}</p>}
+              {a.stores_only && <p className="text-[11px] font-semibold text-sky-700">Só lojas (sem financeiro)</p>}
             </div>
             {a.id === myId ? (
               <span className="rounded bg-stone-100 px-2 py-0.5 text-[11px] font-semibold text-stone-500">você</span>
@@ -73,6 +74,17 @@ export function SuperAdmins({ initial, myId }: { initial: Admin[]; myId: number 
           value={form.password}
           onChange={(e) => setForm({ ...form, password: e.target.value })}
         />
+        <div>
+          <label className="label">Acesso</label>
+          <select className="field" value={form.stores_only ? "lojas" : "completo"} onChange={(e) => setForm({ ...form, stores_only: e.target.value === "lojas" })}>
+            <option value="completo">Completo (tudo, igual ao seu)</option>
+            <option value="lojas">Só lojas: cadastrar, montar cardápio e suporte</option>
+          </select>
+          <p className="hint">
+            “Só lojas” não vê financeiro, acessos, cobrança, planos nem esta lista, e não pode excluir lojas. Para a pessoa, o painel aparece normal, sem
+            nenhum aviso de acesso limitado.
+          </p>
+        </div>
         <button className="btn-dark w-full" disabled={busy}>
           {busy ? <Loader2 className="size-4 animate-spin" /> : <UserPlus className="size-4" />} Adicionar administrador
         </button>
@@ -82,7 +94,7 @@ export function SuperAdmins({ initial, myId }: { initial: Admin[]; myId: number 
   );
 }
 
-export function MyPassword() {
+export function MyPassword({ simple = false }: { simple?: boolean }) {
   const [current, setCurrent] = useState("");
   const [next, setNext] = useState("");
   const [busy, setBusy] = useState(false);
@@ -104,7 +116,7 @@ export function MyPassword() {
   }
 
   return (
-    <Section title="Minha senha" description="A conta definida nas variáveis do servidor volta para a senha de SUPERADMIN_PASSWORD a cada atualização.">
+    <Section title="Minha senha" description={simple ? "Troque a senha de acesso a este painel." : "A conta definida nas variáveis do servidor volta para a senha de SUPERADMIN_PASSWORD a cada atualização."}>
       <form onSubmit={submit} className="space-y-3">
         <input className="field" type="password" required placeholder="Senha atual" autoComplete="current-password" value={current} onChange={(e) => setCurrent(e.target.value)} />
         <input className="field" type="password" required minLength={8} placeholder="Nova senha (mín. 8)" autoComplete="new-password" value={next} onChange={(e) => setNext(e.target.value)} />

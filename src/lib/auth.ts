@@ -148,6 +148,27 @@ export async function requireSuperadmin(): Promise<SessionUser> {
   return user;
 }
 
+/**
+ * Administrador com acesso só às lojas (cadastrar, montar cardápio, dar suporte).
+ * Não vê financeiro, acessos, cobrança nem a lista de administradores.
+ */
+export function isStoresOnlyAdmin(userId: number): boolean {
+  return !!db().prepare("SELECT 1 FROM app_kv WHERE k = ?").get(`equipe:${userId}`);
+}
+
+/** Superadmin com acesso completo. */
+export async function requireFullSuperadmin(): Promise<SessionUser> {
+  const user = await requireSuperadmin();
+  if (isStoresOnlyAdmin(user.id)) throw new HttpError(403, "Acesso negado.");
+  return user;
+}
+
+export async function requireFullSuperadminPage(): Promise<SessionUser> {
+  const user = await requireSuperadminPage();
+  if (isStoresOnlyAdmin(user.id)) redirect("/super");
+  return user;
+}
+
 /** Para páginas (server components): redireciona ao login quando necessário. */
 export async function requireOwnerPage(): Promise<{ user: SessionUser; storeId: number }> {
   const user = await getSessionUser();

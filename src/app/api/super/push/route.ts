@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { requireSuperadmin } from "@/lib/auth";
+import { requireFullSuperadmin } from "@/lib/auth";
 import { json, readJson, route } from "@/lib/http";
 import { countSuperPush, deleteSuperPush, notifySuper, pushPublicKey, saveSuperPush } from "@/lib/push";
 
@@ -9,12 +9,12 @@ const subSchema = z.object({
 });
 
 export const GET = route(async () => {
-  await requireSuperadmin();
+  await requireFullSuperadmin();
   return json({ publicKey: pushPublicKey(), devices: countSuperPush() });
 });
 
 export const POST = route(async (req) => {
-  const user = await requireSuperadmin();
+  const user = await requireFullSuperadmin();
   const body = z.object({ subscription: subSchema, test: z.boolean().optional() }).parse(await readJson(req));
   const ua = req.headers.get("user-agent") || "";
   const device = /iphone|ipad/i.test(ua) ? "iPhone" : /android/i.test(ua) ? "Android" : "Computador";
@@ -25,7 +25,7 @@ export const POST = route(async (req) => {
 });
 
 export const DELETE = route(async (req) => {
-  await requireSuperadmin();
+  await requireFullSuperadmin();
   const { endpoint } = z.object({ endpoint: z.string().max(1000) }).parse(await readJson(req));
   deleteSuperPush(endpoint);
   return json({ ok: true, devices: countSuperPush() });
