@@ -28,6 +28,16 @@ export function SuperAdmins({ initial, myId }: { initial: Admin[]; myId: number 
     }
   }
 
+  async function setAccess(a: Admin, storesOnly: boolean) {
+    try {
+      const r = await api<{ admins: Admin[] }>(`/api/super/admins/${a.id}`, "PATCH", { stores_only: storesOnly });
+      setAdmins(r.admins);
+      toast("ok", storesOnly ? `${a.name || a.email} agora tem acesso só às lojas.` : `${a.name || a.email} agora tem acesso completo.`);
+    } catch (err) {
+      toast("error", err instanceof Error ? err.message : "Erro.");
+    }
+  }
+
   async function remove(a: Admin) {
     if (!window.confirm(`Remover o acesso de ${a.email} ao painel da plataforma?`)) return;
     try {
@@ -48,14 +58,24 @@ export function SuperAdmins({ initial, myId }: { initial: Admin[]; myId: number 
             <div className="min-w-0 flex-1">
               <p className="truncate text-sm font-semibold">{a.name || a.email}</p>
               {a.name && <p className="truncate text-xs text-stone-500">{a.email}</p>}
-              {a.stores_only && <p className="text-[11px] font-semibold text-sky-700">Só lojas (sem financeiro)</p>}
             </div>
             {a.id === myId ? (
-              <span className="rounded bg-stone-100 px-2 py-0.5 text-[11px] font-semibold text-stone-500">você</span>
+              <span className="rounded bg-stone-100 px-2 py-0.5 text-[11px] font-semibold text-stone-500">você · completo</span>
             ) : (
+              <>
+              <select
+                className="rounded border border-stone-200 bg-white px-1 py-0.5 text-[11px] font-semibold"
+                value={a.stores_only ? "lojas" : "completo"}
+                onChange={(e) => setAccess(a, e.target.value === "lojas")}
+                aria-label={`Acesso de ${a.name || a.email}`}
+              >
+                <option value="completo">Completo</option>
+                <option value="lojas">Só lojas</option>
+              </select>
               <button className="btn-ghost px-2 text-red-600 hover:bg-red-50" onClick={() => remove(a)} aria-label="Remover">
                 <Trash2 className="size-4" />
               </button>
+              </>
             )}
           </li>
         ))}

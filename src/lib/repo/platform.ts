@@ -214,6 +214,16 @@ export function addSuperadmin(email: string, name: string, password: string, sto
   })();
 }
 
+/** Muda o acesso de um administrador entre completo e só lojas (não vale para a própria conta). */
+export function setSuperadminStoresOnly(id: number, storesOnly: boolean, requesterId: number) {
+  if (id === requesterId) throw new HttpError(400, "Você não pode mudar o acesso da sua própria conta.");
+  const d = db();
+  const row = d.prepare("SELECT role FROM users WHERE id = ?").get(id) as { role: string } | undefined;
+  if (!row || row.role !== "superadmin") throw new HttpError(404, "Administrador não encontrado.");
+  if (storesOnly) d.prepare("INSERT OR REPLACE INTO app_kv (k, v) VALUES (?, '1')").run(`equipe:${id}`);
+  else d.prepare("DELETE FROM app_kv WHERE k = ?").run(`equipe:${id}`);
+}
+
 export function removeSuperadmin(id: number, requesterId: number) {
   if (id === requesterId) throw new HttpError(400, "Você não pode remover a sua própria conta.");
   const d = db();
