@@ -11,6 +11,7 @@ import { CartSheet } from "./CartSheet";
 import { ActiveOrderBanner, MyOrdersButton, useMyOrders } from "./MyOrders";
 import { hasPriceVariation, lineKey, minPrice, sanitizeCart, unitPrice } from "./cart-utils";
 import { ProductSheet } from "./ProductSheet";
+import { VitrineAnimada } from "./VitrineAnimada";
 import { StoreInfoSheet } from "./StoreInfoSheet";
 import type { CartLine, MenuCategory, PublicStore } from "./types";
 
@@ -20,12 +21,15 @@ export function MenuApp({
   initialOpen,
   preview = false,
   promo = null,
+  vitrine = false,
 }: {
   store: PublicStore;
   menu: MenuCategory[];
   initialOpen: boolean;
   preview?: boolean;
   promo?: StorePromo | null;
+  /** vitrine animada nos destaques (plano Profissional) */
+  vitrine?: boolean;
 }) {
   const products = useMemo(() => new Map(menu.flatMap((c) => c.products).map((p) => [p.id, p])), [menu]);
   const [isOpen, setIsOpen] = useState(initialOpen);
@@ -270,7 +274,17 @@ export function MenuApp({
 
       <main className="mx-auto max-w-5xl px-4">
         {/* ---------- destaques ---------- */}
-        {!q && featured.length > 0 && (
+        {!q && vitrine && featured.length > 0 && (
+          <VitrineAnimada
+            products={featured}
+            canOrder={isOpen}
+            closedMessage={closedMessage}
+            fontClass={fontClass}
+            onAdd={addToCart}
+            onCustomize={setSelected}
+          />
+        )}
+        {!q && !vitrine && featured.length > 0 && (
           <section className="pt-6">
             <h2 className={`${fontClass} mb-3 flex items-center gap-2 text-xl font-bold`}>
               <Flame className="size-5 text-brand" /> Destaques da casa

@@ -49,6 +49,8 @@ export default async function StoreMenuPage(props: PageProps<"/[slug]">) {
       </div>
     );
   const menu = getPublicMenu(store.id);
+  // protótipo: a vitrine animada aparece com ?vitrine=1 (depois vira recurso do plano Profissional)
+  const vitrine = (await props.searchParams).vitrine === "1";
   return (
     <div style={storeThemeVars(store)}>
       <meta name="theme-color" content={store.primary_color} />
@@ -57,6 +59,7 @@ export default async function StoreMenuPage(props: PageProps<"/[slug]">) {
         store={toPublicStore(store)}
         menu={menu} initialOpen={isOpenNow(store.opening_hours, store.open_mode, store.timezone)}
         promo={publicPromo(store.id)}
+        vitrine={vitrine}
       />
     </div>
   );
