@@ -21,7 +21,10 @@ export function Track({ page, demoSlug }: { page: string; demoSlug?: string }) {
       const a = (e.target as HTMLElement | null)?.closest("a");
       const href = a?.getAttribute("href") || "";
       if (!href) return;
-      if (href.startsWith("/assinar")) send("click", "cta");
+      const tag = a?.getAttribute("data-track");
+      if (tag === "montagem") send("click", "montagem");
+      else if (href === "#planos") send("click", "planos");
+      else if (href.startsWith("/assinar")) send("click", "cta");
       else if (href.includes("wa.me/") || href.includes("api.whatsapp.com")) send("click", "whatsapp");
       else if (demoSlug && href === `/${demoSlug}`) send("click", "demo");
       else if (href.startsWith("/admin/login")) send("click", "login");

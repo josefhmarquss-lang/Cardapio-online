@@ -23,6 +23,7 @@ export function CommissionCalculator({ monthlyCents, ctaHref, ctaLabel }: { mont
   const [rate, setRate] = useState(20);
   const app = (orders * ticket * rate) / 100;
   const ours = monthlyCents / 100;
+  const gross = orders * ticket;
   const saved = Math.max(0, app - ours);
 
   return (
@@ -31,20 +32,27 @@ export function CommissionCalculator({ monthlyCents, ctaHref, ctaLabel }: { mont
         <Slider label="Pedidos por mês" value={orders} min={30} max={2000} step={10} onChange={setOrders} format={(v) => String(v)} />
         <Slider label="Valor médio do pedido" value={ticket} min={15} max={200} step={1} onChange={setTicket} format={(v) => brl(v)} />
         <Slider label="Comissão + taxas do app que você usa" value={rate} min={5} max={35} step={1} onChange={setRate} format={(v) => `${v}%`} />
-        <p className="text-xs text-stone-500">Simulação. Coloque os números da sua loja: a comissão varia conforme o aplicativo e o plano contratado.</p>
+        <p className="text-xs text-stone-500">
+          Simulação ilustrativa. Os resultados variam conforme seu contrato, volume de pedidos e demais custos (ingredientes, entrega, embalagem). A conta vale para os
+          pedidos que vierem pelo seu link.
+        </p>
       </div>
       <div className="flex flex-col justify-between gap-5 rounded-3xl bg-stone-950 p-6 text-white">
         <div className="space-y-3">
           <div className="flex items-baseline justify-between gap-3">
-            <span className="text-stone-400">Vai para o aplicativo</span>
+            <span className="text-stone-400">Vendas no mês (simulação)</span>
+            <span className="text-lg font-bold tabular-nums">{brl(gross)}</span>
+          </div>
+          <div className="flex items-baseline justify-between gap-3">
+            <span className="text-stone-400">Comissão estimada no app</span>
             <span className="text-2xl font-extrabold tabular-nums text-red-400">{brl(app)}/mês</span>
           </div>
           <div className="flex items-baseline justify-between gap-3">
-            <span className="text-stone-400">Com cardápio próprio</span>
+            <span className="text-stone-400">Mensalidade do cardápio próprio</span>
             <span className="text-2xl font-extrabold tabular-nums text-emerald-400">{ours.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}/mês</span>
           </div>
           <div className="border-t border-white/10 pt-4">
-            <p className="text-sm text-stone-400">Fica no seu bolso, nos pedidos que vierem pelo seu link</p>
+            <p className="text-sm text-stone-400">Diferença estimada, antes dos outros custos</p>
             <p className="mt-1 text-4xl font-extrabold tabular-nums">{brl(saved)}<span className="text-base font-semibold text-stone-400">/mês</span></p>
             <p className="mt-1 text-sm font-semibold text-orange-300">{brl(saved * 12)} por ano</p>
           </div>

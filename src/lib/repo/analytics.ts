@@ -14,6 +14,8 @@ export const CLICK_LABELS: Record<string, string> = {
   whatsapp: "Cliques no WhatsApp",
   demo: "Cliques no cardápio de exemplo",
   login: "Cliques em “Entrar”",
+  montagem: "Cliques em “Quero que vocês montem”",
+  planos: "Cliques em “Planos”",
 };
 
 export const RETENTION_DAYS = 400;
