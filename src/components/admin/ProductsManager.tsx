@@ -8,6 +8,7 @@ import type { Category, Product } from "@/lib/types";
 import { api } from "./api";
 import { ProductEditor, type ProductDraft } from "./ProductEditor";
 import { MenuImporter } from "./MenuImporter";
+import { BulkPhotos } from "./BulkPhotos";
 import { Empty, PageHeader, Toggle, useToast } from "./ui";
 
 export function ProductsManager({
@@ -135,6 +136,12 @@ export function ProductsManager({
       <PageHeader title="Produtos" description={`${products.length} produtos cadastrados. Alterações aparecem no cardápio na hora.`}>
         <div className="flex flex-wrap gap-2">
           <MenuImporter enabled={importEnabled} />
+          {products.length > 0 && (
+            <BulkPhotos
+              products={products}
+              onDone={(up) => setProducts((list) => list.map((x) => { const u = up.find((y) => y.id === x.id); return u ? { ...x, image_url: u.image_url } : x; }))}
+            />
+          )}
           <button className="btn-primary" onClick={() => setEditing(newDraft())}>
             <Plus className="size-4" /> Novo produto
           </button>
@@ -145,7 +152,7 @@ export function ProductsManager({
         <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-sky-200 bg-sky-50 px-4 py-3 text-sm text-sky-950">
           <p>
             <strong>{withoutPhoto === 1 ? "1 produto sem foto." : `${withoutPhoto} produtos sem foto.`}</strong> Cardápio com foto vende mais: coloque
-            uma ilustração pronta (pizzas, bebidas e sobremesas comuns) e troque pela foto real quando tiver.
+            uma ilustração pronta (pizzas, bebidas e sobremesas comuns) e troque pela foto real quando tiver (dá para enviar várias de uma vez em “Enviar fotos em lote”).
           </p>
           <button className="btn-outline bg-white" onClick={fillPhotos} disabled={filling}>
             {filling ? <Loader2 className="size-4 animate-spin" /> : <ImagePlus className="size-4" />} Colocar fotos ilustrativas
