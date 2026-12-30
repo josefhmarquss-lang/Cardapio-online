@@ -10,6 +10,7 @@ export type BillingMode = "manual" | "asaas";
 export type BillingInfo = {
   mode: BillingMode;
   plan: string;
+  cycle?: string;
   trial_ends_at: string | null;
   paid_until: string | null;
   canceled_at: string | null;

@@ -97,9 +97,13 @@ export const asaas = {
     nextDueDate: string;
     description: string;
     externalReference: string;
-  }) => call<{ id: string; status: string }>("POST", "/subscriptions", { ...s, billingType: "UNDEFINED", cycle: "MONTHLY" }),
+    cycle?: "MONTHLY" | "YEARLY";
+  }) => call<{ id: string; status: string }>("POST", "/subscriptions", { cycle: "MONTHLY", ...s, billingType: "UNDEFINED" }),
 
-  updateSubscription: (id: string, patch: { value?: number; description?: string; updatePendingPayments?: boolean }) =>
+  updateSubscription: (
+    id: string,
+    patch: { value?: number; description?: string; cycle?: "MONTHLY" | "YEARLY"; nextDueDate?: string; updatePendingPayments?: boolean },
+  ) =>
     call<{ id: string }>("PUT", `/subscriptions/${encodeURIComponent(id)}`, patch),
 
   deleteSubscription: (id: string) => call<{ deleted: boolean }>("DELETE", `/subscriptions/${encodeURIComponent(id)}`),

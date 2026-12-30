@@ -19,6 +19,7 @@ import { SiteFooter } from "@/components/legal/SiteFooter";
 import { asaasLive } from "@/lib/asaas";
 import { BRAND } from "@/lib/brand";
 import { PLANS, TRIAL_DAYS } from "@/lib/plans";
+import { PricingPlans } from "@/components/PricingPlans";
 import { menuImportConfigured } from "@/lib/menu-import";
 import { whatsappNumber } from "@/lib/format";
 
@@ -38,6 +39,7 @@ const FAQ_BASE: [string, string][] = [
   ["O cliente precisa instalar alguma coisa?", "Não. Ele abre o seu link no navegador do celular (Android ou iPhone), escolhe e envia o pedido. Não precisa baixar app nem criar conta."],
   ["Como o pedido chega?", "O cliente envia o pedido e ele chega organizado no WhatsApp da loja, com itens, adicionais, endereço, forma de pagamento e total. O pedido também aparece numerado no painel, com alerta sonoro."],
   ["Vocês cobram comissão por pedido?", "Não. Você paga só a mensalidade do plano, não importa quantos pedidos receber."],
+  ["Tem plano anual?", "Tem. No plano anual você paga uma vez por ano e economiza quase 2 meses em relação ao mensal. Dá para pagar no Pix, boleto ou cartão."],
   ["Posso usar junto com o iFood?", "Pode. Muitas lojas usam os dois: o aplicativo para ser encontrado por clientes novos e o cardápio próprio para quem já conhece a loja pedir direto."],
   ["Como funciona o Pix?", "Você cadastra sua chave Pix no painel. Na hora do pedido, o cliente vê a chave e um QR Code com o valor exato. O pagamento vai direto para a sua conta: o dinheiro não passa por nós. Você confere o recebimento no seu banco."],
   ["Vocês montam o cardápio para mim?", "Ajudamos sim. Mande uma foto do seu cardápio pelo WhatsApp e nós ajudamos a organizar produtos, preços, categorias e adicionais. Depois você confere antes de começar."],
@@ -607,37 +609,7 @@ export default function Home() {
             <h2 className="mt-2 text-3xl font-extrabold tracking-tight sm:text-4xl">Mensalidade fixa. Sem comissão por pedido.</h2>
             <p className="mt-3 text-stone-600">Os dois planos têm todos os recursos. A diferença é a quantidade de produtos.</p>
           </div>
-          <div className="mx-auto mt-12 grid max-w-5xl gap-5 md:grid-cols-3">
-            {BRAND.plans.map((p) => (
-              <div key={p.name} className={`relative flex flex-col rounded-3xl p-7 ${p.highlight ? "bg-stone-950 text-white shadow-2xl" : "bg-white ring-1 ring-stone-200"}`}>
-                {p.badge && <span className="absolute -top-3 left-7 rounded-full bg-orange-600 px-3 py-1 text-xs font-bold text-white">{p.badge}</span>}
-                <h3 className="text-lg font-bold">{p.name}</h3>
-                <p className={`mt-1 text-sm ${p.highlight ? "text-stone-400" : "text-stone-500"}`}>{p.description}</p>
-                <p className="mt-5 text-4xl font-extrabold tracking-tight">
-                  {p.price}
-                  <span className={`text-base font-medium ${p.highlight ? "text-stone-400" : "text-stone-500"}`}>{p.period}</span>
-                </p>
-                <ul className="mt-6 flex-1 space-y-2.5 text-sm">
-                  {p.features.map((f) => (
-                    <li key={f} className="flex gap-2">
-                      <Check className={`size-4 shrink-0 ${p.highlight ? "text-orange-400" : "text-emerald-600"}`} /> {f}
-                    </li>
-                  ))}
-                </ul>
-                <a
-                  href={signup && p.id ? `/assinar?plano=${p.id}` : sales}
-                  className={`mt-7 rounded-2xl py-3 text-center font-bold transition ${p.highlight ? "bg-orange-600 text-white hover:bg-orange-500" : "bg-stone-900 text-white hover:bg-stone-800"}`}
-                >
-                  {signup && p.id ? "Começar meu teste grátis" : "Falar com a gente"}
-                </a>
-                {signup && p.id && sales !== "#planos" && (
-                  <a href={sales} className={`mt-2 text-center text-sm underline underline-offset-2 ${p.highlight ? "text-stone-400" : "text-stone-500"}`}>
-                    ou fale com a gente
-                  </a>
-                )}
-              </div>
-            ))}
-          </div>
+          <PricingPlans plans={BRAND.plans} signup={!!signup} sales={sales} />
         </div>
       </section>
 

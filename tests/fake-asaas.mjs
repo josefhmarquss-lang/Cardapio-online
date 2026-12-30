@@ -95,7 +95,7 @@ export function startFakeAsaas({ port = 3999, apiKey = "fake-key", webhookUrl, w
       const s = state.subscriptions.find((x) => x.id === m[1] && !x.deleted);
       if (!s) return err(res, 404, "Assinatura não encontrada.");
       if (req.method === "PUT") {
-        Object.assign(s, { value: body.value ?? s.value, description: body.description ?? s.description });
+        Object.assign(s, { value: body.value ?? s.value, description: body.description ?? s.description, cycle: body.cycle ?? s.cycle });
         if (body.updatePendingPayments) state.payments.filter((p) => p.subscription === s.id && p.status === "PENDING").forEach((p) => (p.value = s.value));
         return send(res, 200, s);
       }

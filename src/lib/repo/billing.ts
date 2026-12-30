@@ -4,7 +4,7 @@ import { asaas, asaasConfigured, OPEN_STATUSES, PAID_STATUSES, type AsaasPayment
 import { addDays, addMonths, billingState, maxYmd, todayYmd, type BillingInfo } from "../billing-state";
 import { db } from "../db";
 import { HttpError } from "../errors";
-import { isPlanId, PLANS, TRIAL_DAYS, type PlanId } from "../plans";
+import { isCycle, isPlanId, monthsCoveredBy, PLANS, priceOf, TRIAL_DAYS, type Cycle, type PlanId } from "../plans";
 import { checkAvailability, createStoreWithOwner } from "./platform";
 
 export type PaymentSummary = {
@@ -34,6 +34,7 @@ export function getBilling(storeId: number): BillingRow {
       store_id: storeId,
       mode: "manual",
       plan: "profissional",
+      cycle: "monthly",
       trial_ends_at: null,
       paid_until: null,
       canceled_at: null,
@@ -62,6 +63,14 @@ export function planOf(storeId: number): PlanId {
   return isPlanId(p) ? p : "profissional";
 }
 
+export function cycleOf(b: { cycle?: string | null }): Cycle {
+  return isCycle(b.cycle) ? b.cycle : "monthly";
+}
+
+const asaasCycle = (c: Cycle) => (c === "yearly" ? "YEARLY" : "MONTHLY");
+const describe = (planName: string, c: Cycle, storeName?: string) =>
+  `Cardápio online — plano ${planName}${c === "yearly" ? " anual" : ""}${storeName ? ` (${storeName})` : ""}`;
+
 function toSummary(p: AsaasPayment): PaymentSummary {
   return {
     id: p.id,
@@ -82,7 +91,7 @@ export async function syncBilling(storeId: number): Promise<BillingRow> {
   if (b.mode !== "asaas" || !b.asaas_subscription_id || !asaasConfigured()) return b;
   const { data } = await asaas.subscriptionPayments(b.asaas_subscription_id);
   const payments = data.filter((p) => !p.deleted).sort((a, c) => (a.dueDate < c.dueDate ? 1 : -1));
-  const paidUntil = maxYmd(b.paid_until, ...payments.filter((p) => PAID_STATUSES.has(p.status)).map((p) => addMonths(p.dueDate, 1)));
+  const paidUntil = maxYmd(b.paid_until, ...payments.filter((p) => PAID_STATUSES.has(p.status)).map((p) => addMonths(p.dueDate, monthsCoveredBy(Math.round(p.value * 100)))));
   const open = payments.filter((p) => OPEN_STATUSES.has(p.status)).sort((a, c) => (a.dueDate < c.dueDate ? -1 : 1))[0];
   db()
     .prepare(
@@ -137,6 +146,7 @@ export async function storeIsOperational(storeId: number): Promise<boolean> {
 
 export type SignupInput = {
   plan: PlanId;
+  cycle: Cycle;
   store_name: string;
   slug: string;
   whatsapp: string;
@@ -161,9 +171,10 @@ export async function signupStore(input: SignupInput): Promise<{ storeId: number
   });
   const subscription = await asaas.createSubscription({
     customer: customer.id,
-    value: plan.price_cents / 100,
+    value: priceOf(plan.id, input.cycle) / 100,
     nextDueDate: trialEnds,
-    description: `Cardápio online — plano ${plan.name} (${input.store_name})`,
+    cycle: asaasCycle(input.cycle),
+    description: describe(plan.name, input.cycle, input.store_name),
     externalReference: `loja:${slug}`,
   });
   try {
@@ -178,6 +189,7 @@ export async function signupStore(input: SignupInput): Promise<{ storeId: number
       billing: {
         mode: "asaas",
         plan: plan.id,
+        cycle: input.cycle,
         trial_ends_at: trialEnds,
         asaas_customer_id: customer.id,
         asaas_subscription_id: subscription.id,
@@ -194,8 +206,9 @@ export async function signupStore(input: SignupInput): Promise<{ storeId: number
 
 // ---------------- ações do dono da loja ----------------
 
-export async function changePlan(storeId: number, plan: PlanId) {
+export async function changePlan(storeId: number, plan: PlanId, cycle?: Cycle) {
   const b = getBilling(storeId);
+  const nextCycle = cycle ?? cycleOf(b);
   const max = PLANS[plan].max_products;
   if (max !== null) {
     const { n } = db().prepare("SELECT COUNT(*) AS n FROM products WHERE store_id = ?").get(storeId) as { n: number };
@@ -203,12 +216,13 @@ export async function changePlan(storeId: number, plan: PlanId) {
   }
   if (b.mode === "asaas" && b.asaas_subscription_id && !b.canceled_at) {
     await asaas.updateSubscription(b.asaas_subscription_id, {
-      value: PLANS[plan].price_cents / 100,
-      description: `Cardápio online — plano ${PLANS[plan].name}`,
+      value: priceOf(plan, nextCycle) / 100,
+      cycle: asaasCycle(nextCycle),
+      description: describe(PLANS[plan].name, nextCycle),
       updatePendingPayments: true,
     });
   }
-  upsertBilling(storeId, { plan });
+  upsertBilling(storeId, { plan, cycle: nextCycle });
   return refreshBilling(storeId, 0);
 }
 
@@ -225,13 +239,15 @@ export async function reactivateSubscription(storeId: number, storeName: string)
   if (b.mode !== "asaas" || !b.asaas_customer_id) throw new HttpError(400, "Assinatura não encontrada.");
   if (!b.canceled_at) throw new HttpError(400, "A assinatura já está ativa.");
   const plan = PLANS[isPlanId(b.plan) ? b.plan : "profissional"];
+  const cycle = cycleOf(b);
   const today = todayYmd();
   const nextDue = b.paid_until && b.paid_until > today ? b.paid_until : today;
   const sub = await asaas.createSubscription({
     customer: b.asaas_customer_id,
-    value: plan.price_cents / 100,
+    value: priceOf(plan.id, cycle) / 100,
     nextDueDate: nextDue,
-    description: `Cardápio online — plano ${plan.name} (${storeName})`,
+    cycle: asaasCycle(cycle),
+    description: describe(plan.name, cycle, storeName),
     externalReference: `loja-id:${storeId}`,
   });
   upsertBilling(storeId, { asaas_subscription_id: sub.id, canceled_at: null });
@@ -249,15 +265,15 @@ export async function setManualBilling(storeId: number) {
   upsertBilling(storeId, { mode: "manual", canceled_at: b.mode === "asaas" ? new Date().toISOString() : b.canceled_at, open_payment: null });
 }
 
-export function setPlan(storeId: number, plan: PlanId) {
-  upsertBilling(storeId, { plan });
+export function setPlan(storeId: number, plan: PlanId, cycle?: Cycle) {
+  upsertBilling(storeId, cycle ? { plan, cycle } : { plan });
 }
 
 function upsertBilling(storeId: number, patch: Partial<Record<string, string | null>>) {
   const d = db();
   d.prepare("INSERT OR IGNORE INTO store_billing (store_id) VALUES (?)").run(storeId);
   const keys = Object.keys(patch).filter((k) =>
-    ["mode", "plan", "trial_ends_at", "paid_until", "asaas_customer_id", "asaas_subscription_id", "canceled_at", "open_payment"].includes(k),
+    ["mode", "plan", "cycle", "trial_ends_at", "paid_until", "asaas_customer_id", "asaas_subscription_id", "canceled_at", "open_payment"].includes(k),
   );
   if (!keys.length) return;
   d.prepare(

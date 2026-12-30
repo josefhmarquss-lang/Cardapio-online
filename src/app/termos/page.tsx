@@ -35,6 +35,10 @@ export default function Page() {
           Plano Essencial: {money(PLANS.essencial.price_cents)}/mês, até {PLANS.essencial.max_products} produtos. Plano Profissional:{" "}
           {money(PLANS.profissional.price_cents)}/mês, até {PLANS.profissional.max_products} produtos.
         </li>
+        <li>
+          Plano anual, pago uma vez por ano: Essencial {money(PLANS.essencial.annual_cents)}/ano e Profissional {money(PLANS.profissional.annual_cents)}/ano. A
+          renovação é anual e, como no mensal, não há fidelidade além do período já pago.
+        </li>
         {TRIAL_DAYS > 0 && <li>Novas contas têm {TRIAL_DAYS} dias grátis. Nada é cobrado se você cancelar dentro desse período.</li>}
         <li>A mensalidade é cobrada pelo Asaas, por Pix, boleto ou cartão, e não há fidelidade.</li>
         <li>Se a mensalidade ficar em atraso, o painel e o cardápio podem ser suspensos até a regularização. Os dados não são apagados por atraso.</li>

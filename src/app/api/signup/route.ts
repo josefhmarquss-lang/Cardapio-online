@@ -3,7 +3,7 @@ import { createSession } from "@/lib/auth";
 import { isValidCpfCnpj } from "@/lib/cpf";
 import { onlyDigits } from "@/lib/format";
 import { clientIp, json, rateLimit, readJson, route } from "@/lib/http";
-import { PLAN_IDS, PLANS, type PlanId } from "@/lib/plans";
+import { CYCLES, PLAN_IDS, PLANS, type Cycle, type PlanId } from "@/lib/plans";
 import { notifySuper } from "@/lib/push";
 import { signupStore } from "@/lib/repo/billing";
 import { passwordSchema } from "@/lib/validation";
@@ -12,6 +12,7 @@ import { LEGAL_VERSION } from "@/lib/legal";
 
 const schema = z.object({
   plan: z.enum(PLAN_IDS as [PlanId, ...PlanId[]]),
+  cycle: z.enum(CYCLES as [Cycle, ...Cycle[]]).default("monthly"),
   store_name: z.string().trim().min(2, "informe o nome da loja").max(80),
   slug: z.string().trim().max(48).default(""),
   whatsapp: z
@@ -42,7 +43,7 @@ export const POST = route(async (req) => {
   await createSession(owner.id);
   void notifySuper({
     title: "🎉 Nova conta criada",
-    body: `${input.store_name} · plano ${PLANS[input.plan].name} · começou o teste grátis`,
+    body: `${input.store_name} · plano ${PLANS[input.plan].name}${input.cycle === "yearly" ? " anual" : ""} · começou o teste grátis`,
     url: "/super",
     tag: `conta-${storeId}`,
   });

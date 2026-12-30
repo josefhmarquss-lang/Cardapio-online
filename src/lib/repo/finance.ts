@@ -47,6 +47,7 @@ export type FinanceClient = {
   created_at: string;
   plan: string;
   plan_name: string;
+  cycle: "monthly" | "yearly";
   monthly_cents: number;
   mode: "manual" | "asaas";
   status: ClientStatus;
@@ -105,6 +106,7 @@ type Raw = {
   orders: number;
   mode: "manual" | "asaas" | null;
   plan: string | null;
+  cycle: string | null;
   trial_ends_at: string | null;
   paid_until: string | null;
   canceled_at: string | null;
@@ -146,7 +148,7 @@ export function financeOverview(now = new Date()): FinanceOverview {
       `SELECT s.id, s.slug, s.name, s.whatsapp, s.is_active, s.created_at,
               (SELECT email FROM users u WHERE u.store_id = s.id AND u.role = 'owner' ORDER BY u.id LIMIT 1) AS owner_email,
               (SELECT COUNT(*) FROM orders o WHERE o.store_id = s.id) AS orders,
-              b.mode, b.plan, b.trial_ends_at, b.paid_until, b.canceled_at, b.open_payment, b.payments
+              b.mode, b.plan, b.cycle, b.trial_ends_at, b.paid_until, b.canceled_at, b.open_payment, b.payments
          FROM stores s LEFT JOIN store_billing b ON b.store_id = s.id ORDER BY s.id DESC`,
     )
     .all() as Raw[];
@@ -194,7 +196,9 @@ export function financeOverview(now = new Date()): FinanceOverview {
       created_at: r.created_at,
       plan,
       plan_name: PLANS[plan].name,
-      monthly_cents: PLANS[plan].price_cents,
+      cycle: r.cycle === "yearly" ? "yearly" : "monthly",
+      // o anual entra na receita mensal pelo equivalente a 1 mês
+      monthly_cents: r.cycle === "yearly" ? Math.round(PLANS[plan].annual_cents / 12) : PLANS[plan].price_cents,
       mode,
       status,
       status_detail,

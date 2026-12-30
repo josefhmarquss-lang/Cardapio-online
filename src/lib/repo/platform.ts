@@ -19,6 +19,7 @@ export type NewStoreInput = {
   billing?: {
     mode: "manual" | "asaas";
     plan: string;
+    cycle?: "monthly" | "yearly";
     trial_ends_at?: string | null;
     asaas_customer_id?: string | null;
     asaas_subscription_id?: string | null;
@@ -75,9 +76,9 @@ export function createStoreWithOwner(input: NewStoreInput): { storeId: number; s
     if (input.billing) {
       const b = input.billing;
       d.prepare(
-        `INSERT INTO store_billing (store_id, mode, plan, trial_ends_at, asaas_customer_id, asaas_subscription_id)
-         VALUES (?, ?, ?, ?, ?, ?)`,
-      ).run(storeId, b.mode, b.plan, b.trial_ends_at ?? null, b.asaas_customer_id ?? null, b.asaas_subscription_id ?? null);
+        `INSERT INTO store_billing (store_id, mode, plan, cycle, trial_ends_at, asaas_customer_id, asaas_subscription_id)
+         VALUES (?, ?, ?, ?, ?, ?, ?)`,
+      ).run(storeId, b.mode, b.plan, b.cycle ?? "monthly", b.trial_ends_at ?? null, b.asaas_customer_id ?? null, b.asaas_subscription_id ?? null);
     }
     return { storeId, slug };
   })();

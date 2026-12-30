@@ -1,4 +1,4 @@
-import { PLANS } from "./plans";
+import { annualPerMonth, annualSavings, PLANS } from "./plans";
 
 const price = (cents: number) => `R$ ${(cents / 100).toFixed(2).replace(".", ",")}`;
 
@@ -22,6 +22,7 @@ export const BRAND = {
       name: "Essencial",
       price: price(PLANS.essencial.price_cents),
       period: "/mês",
+      annual: { price: price(PLANS.essencial.annual_cents), perMonth: price(annualPerMonth("essencial")), savings: price(annualSavings("essencial")) },
       description: "Para começar a vender online.",
       features: [`Até ${PLANS.essencial.max_products} produtos`, "Pedidos pelo WhatsApp e no painel", "Pix com QR Code no valor do pedido", "Taxa por bairro e horários automáticos", "Sua logo, cores e fontes"],
       highlight: true,
@@ -32,6 +33,7 @@ export const BRAND = {
       name: "Profissional",
       price: price(PLANS.profissional.price_cents),
       period: "/mês",
+      annual: { price: price(PLANS.profissional.annual_cents), perMonth: price(annualPerMonth("profissional")), savings: price(annualSavings("profissional")) },
       description: "Para cardápios maiores.",
       features: [`Até ${PLANS.profissional.max_products} produtos`, "Tudo do Essencial", "Ideal para pizzaria com muitos sabores ou loja com cardápio grande"],
       highlight: false,
@@ -42,6 +44,7 @@ export const BRAND = {
       name: "Redes",
       price: "Sob consulta",
       period: "",
+      annual: null,
       description: "Várias unidades ou marcas.",
       features: ["Um cardápio por unidade", "Acessos separados", "Configuração assistida"],
       highlight: false,

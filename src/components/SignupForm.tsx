@@ -5,11 +5,12 @@ import { useEffect, useState } from "react";
 import { slugifyClient } from "@/components/admin/slug";
 import { formatCpfCnpj, isValidCpfCnpj } from "@/lib/cpf";
 import { money, onlyDigits } from "@/lib/format";
-import { PLANS, type PlanId } from "@/lib/plans";
+import { annualPerMonth, annualSavings, PLANS, priceOf, type Cycle, type PlanId } from "@/lib/plans";
 import { publicHost } from "@/lib/public-url";
 
-export function SignupForm({ initialPlan, trialDays, firstDue }: { initialPlan: PlanId; trialDays: number; firstDue: string }) {
+export function SignupForm({ initialPlan, initialCycle = "monthly", trialDays, firstDue }: { initialPlan: PlanId; initialCycle?: Cycle; trialDays: number; firstDue: string }) {
   const [plan, setPlan] = useState<PlanId>(initialPlan);
+  const [cycle, setCycle] = useState<Cycle>(initialCycle);
   const [f, setF] = useState({ store_name: "", slug: "", whatsapp: "", owner_name: "", cpf_cnpj: "", email: "", password: "" });
   const [slugTouched, setSlugTouched] = useState(false);
   const [show, setShow] = useState(false);
@@ -41,7 +42,7 @@ export function SignupForm({ initialPlan, trialDays, firstDue }: { initialPlan: 
       const res = await fetch("/api/signup", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...f, plan, accept_terms: accepted }),
+        body: JSON.stringify({ ...f, plan, cycle, accept_terms: accepted }),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error || "Não foi possível concluir o cadastro.");
@@ -58,7 +59,10 @@ export function SignupForm({ initialPlan, trialDays, firstDue }: { initialPlan: 
     <form onSubmit={submit} className="mt-8 grid gap-8 lg:grid-cols-[1fr_340px]">
       <div className="space-y-6">
         <section className="card space-y-4 p-6">
-          <h2 className="font-bold">1. Escolha o plano</h2>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h2 className="font-bold">1. Escolha o plano</h2>
+            <CycleToggle cycle={cycle} onChange={setCycle} />
+          </div>
           <div className="grid gap-3 sm:grid-cols-2">
             {(Object.keys(PLANS) as PlanId[]).map((id) => {
               const p = PLANS[id];
@@ -74,9 +78,14 @@ export function SignupForm({ initialPlan, trialDays, firstDue }: { initialPlan: 
                     {p.name} {on && <Check className="size-5 text-orange-600" />}
                   </span>
                   <span className="block text-xl font-extrabold">
-                    {money(p.price_cents)}
-                    <span className="text-sm font-medium text-stone-500">/mês</span>
+                    {money(priceOf(id, cycle))}
+                    <span className="text-sm font-medium text-stone-500">{cycle === "yearly" ? "/ano" : "/mês"}</span>
                   </span>
+                  {cycle === "yearly" && (
+                    <span className="block text-xs font-semibold text-emerald-700">
+                      sai a {money(annualPerMonth(id))}/mês · economize {money(annualSavings(id))}
+                    </span>
+                  )}
                   <span className="text-sm text-stone-500">{p.max_products ? `Até ${p.max_products} produtos` : "Produtos ilimitados"}</span>
                 </button>
               );
@@ -147,11 +156,14 @@ export function SignupForm({ initialPlan, trialDays, firstDue }: { initialPlan: 
           <h2 className="font-bold">Resumo</h2>
           <div className="flex justify-between text-sm">
             <span>Plano {selected.name}</span>
-            <span className="font-semibold">{money(selected.price_cents)}/mês</span>
+            <span className="font-semibold">
+              {money(priceOf(plan, cycle))}
+              {cycle === "yearly" ? "/ano" : "/mês"}
+            </span>
           </div>
           {trialDays > 0 && (
             <div className="rounded-xl bg-emerald-50 p-3 text-sm text-emerald-900">
-              <strong>{trialDays} dias grátis.</strong> A primeira mensalidade vence em {firstDue}. Você recebe o link de pagamento por e-mail e no painel.
+              <strong>{trialDays} dias grátis.</strong> {cycle === "yearly" ? "O pagamento anual vence em" : "A primeira mensalidade vence em"} {firstDue}. Você recebe o link de pagamento por e-mail e no painel.
             </div>
           )}
           <label className="flex items-start gap-2.5 text-sm text-stone-700">
@@ -188,5 +200,21 @@ export function SignupForm({ initialPlan, trialDays, firstDue }: { initialPlan: 
         </div>
       </aside>
     </form>
+  );
+}
+
+export function CycleToggle({ cycle, onChange, dark = false }: { cycle: Cycle; onChange: (c: Cycle) => void; dark?: boolean }) {
+  const base = dark ? "bg-white/10 ring-white/15" : "bg-stone-100 ring-stone-200";
+  const on = dark ? "bg-white text-stone-950" : "bg-white text-stone-950 shadow";
+  const off = dark ? "text-stone-300 hover:text-white" : "text-stone-600 hover:text-stone-900";
+  return (
+    <div role="radiogroup" aria-label="Forma de cobrança" className={`inline-flex rounded-full p-1 text-sm font-bold ring-1 ${base}`}>
+      {(["monthly", "yearly"] as Cycle[]).map((c) => (
+        <button key={c} type="button" role="radio" aria-checked={cycle === c} onClick={() => onChange(c)} className={`rounded-full px-4 py-1.5 transition ${cycle === c ? on : off}`}>
+          {c === "monthly" ? "Mensal" : "Anual"}
+          {c === "yearly" && <span className="ml-1.5 rounded-full bg-emerald-500 px-1.5 py-0.5 text-[10px] text-white">-14%</span>}
+        </button>
+      ))}
+    </div>
   );
 }

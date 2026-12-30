@@ -6,7 +6,8 @@ import { useState } from "react";
 import { BRAND } from "@/lib/brand";
 import { formatYmd, type BillingState } from "@/lib/billing-state";
 import { money, whatsappNumber } from "@/lib/format";
-import { isPlanId, PLANS, type PlanId } from "@/lib/plans";
+import { annualPerMonth, annualSavings, isPlanId, PLANS, priceOf, type Cycle, type PlanId } from "@/lib/plans";
+import { CycleToggle } from "@/components/SignupForm";
 import { api } from "./api";
 import { PageHeader, Section, useToast } from "./ui";
 
@@ -14,6 +15,7 @@ type Payment = { id: string; value_cents: number; status: string; due_date: stri
 type Billing = {
   mode: "manual" | "asaas";
   plan: string;
+  cycle?: string;
   trial_ends_at: string | null;
   paid_until: string | null;
   canceled_at: string | null;
@@ -37,6 +39,9 @@ export function BillingPanel({ initial, initialState, productCount }: { initial:
   const toast = useToast();
   const router = useRouter();
   const plan = PLANS[isPlanId(b.plan) ? b.plan : "profissional"];
+  const curCycle: Cycle = b.cycle === "yearly" ? "yearly" : "monthly";
+  const [view, setView] = useState<Cycle>(curCycle);
+  const per = (c: Cycle) => (c === "yearly" ? "/ano" : "/mês");
 
   async function run(key: string, fn: () => Promise<{ billing: Billing; state: BillingState }>, ok?: string) {
     setBusy(key);
@@ -98,7 +103,7 @@ export function BillingPanel({ initial, initialState, productCount }: { initial:
             <p className="text-lg font-extrabold">{statusBox.title}</p>
             <p className="text-sm opacity-90">{statusBox.text}</p>
             <p className="mt-1 text-sm">
-              Plano <strong>{plan.name}</strong> — {money(plan.price_cents)}/mês
+              Plano <strong>{plan.name}{curCycle === "yearly" ? " anual" : ""}</strong> — {money(priceOf(plan.id, curCycle))}{per(curCycle)}
             </p>
           </div>
         </div>
@@ -132,16 +137,18 @@ export function BillingPanel({ initial, initialState, productCount }: { initial:
           </Section>
         )}
 
-        <Section title="Plano" description="A mudança vale a partir da próxima mensalidade.">
+        <Section title="Plano" description="A mudança vale a partir da próxima cobrança. No anual você paga uma vez por ano e economiza quase 2 meses.">
+          <CycleToggle cycle={view} onChange={setView} />
           <div className="grid gap-3 sm:grid-cols-2">
             {(Object.keys(PLANS) as PlanId[]).map((id) => {
               const p = PLANS[id];
-              const current = id === plan.id;
+              const current = id === plan.id && view === curCycle;
               const tooMany = p.max_products !== null && productCount > p.max_products;
               return (
                 <div key={id} className={`rounded-xl border-2 p-4 ${current ? "border-orange-500 bg-orange-50" : "border-stone-200"}`}>
                   <p className="font-bold">{p.name}</p>
-                  <p className="text-xl font-extrabold">{money(p.price_cents)}<span className="text-sm font-medium text-stone-500">/mês</span></p>
+                  <p className="text-xl font-extrabold">{money(priceOf(id, view))}<span className="text-sm font-medium text-stone-500">{per(view)}</span></p>
+                  {view === "yearly" && <p className="text-xs font-semibold text-emerald-700">sai a {money(annualPerMonth(id))}/mês · economize {money(annualSavings(id))}</p>}
                   <p className="text-sm text-stone-500">{p.max_products ? `Até ${p.max_products} produtos` : "Produtos ilimitados"}</p>
                   {current ? (
                     <p className="mt-3 text-sm font-bold text-orange-700">Seu plano atual</p>
@@ -151,11 +158,11 @@ export function BillingPanel({ initial, initialState, productCount }: { initial:
                       disabled={!!busy || !!b.canceled_at || tooMany}
                       title={tooMany ? `Sua loja tem ${productCount} produtos` : undefined}
                       onClick={() => {
-                        if (!window.confirm(`Mudar para o plano ${p.name} (${money(p.price_cents)}/mês)?`)) return;
-                        run("plan", () => api("/api/admin/billing/plan", "POST", { plan: id }), `Plano alterado para ${p.name}.`);
+                        if (!window.confirm(`Mudar para o plano ${p.name}${view === "yearly" ? " anual" : " mensal"} (${money(priceOf(id, view))}${per(view)})?`)) return;
+                        run("plan", () => api("/api/admin/billing/plan", "POST", { plan: id, cycle: view }), `Plano alterado para ${p.name}${view === "yearly" ? " anual" : ""}.`);
                       }}
                     >
-                      {busy === "plan" && <Loader2 className="size-4 animate-spin" />} Mudar para {p.name}
+                      {busy === "plan" && <Loader2 className="size-4 animate-spin" />} {id === plan.id ? (view === "yearly" ? "Mudar para o anual" : "Mudar para o mensal") : `Mudar para ${p.name}`}
                     </button>
                   )}
                   {!current && tooMany && <p className="mt-1 text-xs text-stone-500">Sua loja tem {productCount} produtos.</p>}

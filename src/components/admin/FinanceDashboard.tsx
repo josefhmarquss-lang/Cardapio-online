@@ -206,7 +206,7 @@ function Inner({ email, initial }: { email: string; initial: FinanceOverview }) 
                   <div>
                     <dt className="text-stone-500">Plano</dt>
                     <dd className="font-semibold">
-                      {c.plan_name} · {money(c.monthly_cents)}
+                      {c.plan_name}{c.cycle === "yearly" ? " anual" : ""} · {money(c.monthly_cents)}
                     </dd>
                   </div>
                   <div>
@@ -255,7 +255,8 @@ function Inner({ email, initial }: { email: string; initial: FinanceOverview }) 
                     </td>
                     <td className="px-2 py-2.5">
                       {c.plan_name}
-                      <div className="text-xs text-stone-500">{money(c.monthly_cents)}/mês</div>
+                      {c.cycle === "yearly" && <span className="ml-1 rounded bg-emerald-100 px-1.5 py-0.5 text-[10px] font-bold text-emerald-800">ANUAL</span>}
+                      <div className="text-xs text-stone-500">{money(c.monthly_cents)}/mês{c.cycle === "yearly" ? " (equiv.)" : ""}</div>
                     </td>
                     <td className="px-2 py-2.5">
                       <Badge cls={STATUS[c.status][1]}>{STATUS[c.status][0]}</Badge>

@@ -13,6 +13,7 @@ export const dynamic = "force-dynamic";
 
 export default async function SignupPage(props: PageProps<"/assinar">) {
   const sp = await props.searchParams;
+  const ciclo = sp.ciclo === "anual" ? "yearly" : "monthly";
   const plano = typeof sp.plano === "string" && isPlanId(sp.plano) ? sp.plano : "profissional";
   const sales = BRAND.salesWhatsapp ? `https://wa.me/${whatsappNumber(BRAND.salesWhatsapp)}` : null;
 
@@ -50,7 +51,7 @@ export default async function SignupPage(props: PageProps<"/assinar">) {
             ))}
         </ul>
         {asaasConfigured() ? (
-          <SignupForm initialPlan={plano} trialDays={TRIAL_DAYS} firstDue={formatYmd(addDays(todayYmd(), TRIAL_DAYS))} />
+          <SignupForm initialPlan={plano} initialCycle={ciclo} trialDays={TRIAL_DAYS} firstDue={formatYmd(addDays(todayYmd(), TRIAL_DAYS))} />
         ) : (
           <div className="card mt-8 max-w-xl p-6">
             <p className="font-semibold">O cadastro online ainda não está disponível.</p>

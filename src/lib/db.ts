@@ -17,7 +17,15 @@ function open(): Database.Database {
   db.pragma("foreign_keys = ON");
   db.pragma("busy_timeout = 5000");
   db.exec(SCHEMA_SQL);
+  migrate(db);
   return db;
+}
+
+/** Colunas novas em tabelas que já existiam no banco de produção. */
+function migrate(db: Database.Database) {
+  const has = (table: string, col: string) =>
+    (db.prepare(`PRAGMA table_info(${table})`).all() as { name: string }[]).some((c) => c.name === col);
+  if (!has("store_billing", "cycle")) db.exec("ALTER TABLE store_billing ADD COLUMN cycle TEXT NOT NULL DEFAULT 'monthly'");
 }
 
 /** Conexão única (reaproveitada entre hot-reloads em desenvolvimento). */
