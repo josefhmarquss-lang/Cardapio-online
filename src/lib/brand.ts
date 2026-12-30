@@ -35,7 +35,7 @@ export const BRAND = {
       period: "/mês",
       annual: { price: price(PLANS.profissional.annual_cents), perMonth: price(annualPerMonth("profissional")), savings: price(annualSavings("profissional")) },
       description: "Para cardápios maiores.",
-      features: [`Até ${PLANS.profissional.max_products} produtos`, "Tudo do Essencial", "Ideal para pizzaria com muitos sabores ou loja com cardápio grande"],
+      features: ["Produtos ilimitados", "Tudo do Essencial", "Ideal para pizzaria com muitos sabores ou loja com cardápio grande"],
       highlight: false,
       badge: "",
     },

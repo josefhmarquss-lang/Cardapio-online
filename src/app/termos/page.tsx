@@ -33,7 +33,7 @@ export default function Page() {
       <ul>
         <li>
           Plano Essencial: {money(PLANS.essencial.price_cents)}/mês, até {PLANS.essencial.max_products} produtos. Plano Profissional:{" "}
-          {money(PLANS.profissional.price_cents)}/mês, até {PLANS.profissional.max_products} produtos.
+          {money(PLANS.profissional.price_cents)}/mês, produtos ilimitados.
         </li>
         <li>
           Plano anual, pago uma vez por ano: Essencial {money(PLANS.essencial.annual_cents)}/ano e Profissional {money(PLANS.profissional.annual_cents)}/ano. A

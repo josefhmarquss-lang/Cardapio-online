@@ -6,8 +6,8 @@ export type Cycle = "monthly" | "yearly";
 export const CYCLES: Cycle[] = ["monthly", "yearly"];
 
 export const PLANS: Record<PlanId, { id: PlanId; name: string; price_cents: number; annual_cents: number; max_products: number | null }> = {
-  essencial: { id: "essencial", name: "Essencial", price_cents: 5990, annual_cents: 61490, max_products: 35 },
-  profissional: { id: "profissional", name: "Profissional", price_cents: 7990, annual_cents: 81990, max_products: 80 },
+  essencial: { id: "essencial", name: "Essencial", price_cents: 5990, annual_cents: 61490, max_products: 50 },
+  profissional: { id: "profissional", name: "Profissional", price_cents: 7990, annual_cents: 81990, max_products: null },
 };
 
 export const PLAN_IDS = Object.keys(PLANS) as PlanId[];
