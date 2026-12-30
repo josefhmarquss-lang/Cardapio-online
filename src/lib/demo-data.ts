@@ -72,23 +72,48 @@ export type SeedProduct = {
 
 export const DEMO_MENU: { name: string; description: string; products: SeedProduct[] }[] = [
   {
+    name: "Combos",
+    description: "Para dividir com a família ou a galera, com preço especial.",
+    products: [
+      {
+        name: "Combo Família",
+        description: "1 pizza grande (8 fatias) de qualquer sabor tradicional + 1 refrigerante 2 litros. Sai mais barato que separado.",
+        price: 69.9,
+        image: "/demo/fotos/calabresa.webp",
+        tag: "Promoção",
+        featured: true,
+        options: [
+          {
+            id: "sabor",
+            name: "Sabor da pizza",
+            min: 1,
+            max: 1,
+            items: ["Margherita", "Calabresa", "Muçarela", "Portuguesa", "Frango com Catupiry", "Quatro Queijos"].map((n) => ({ id: n.toLowerCase().replace(/[^a-z]/g, ""), name: n, price_cents: 0 })),
+          },
+          { id: "refri", name: "Refrigerante 2 L", min: 1, max: 1, items: [{ id: "cola", name: "Cola", price_cents: 0 }, { id: "guarana", name: "Guaraná", price_cents: 0 }] },
+          bordaSalgada,
+        ],
+      },
+    ],
+  },
+  {
     name: "Pizzas Tradicionais",
     description: "Massa de fermentação natural (48h), assada no forno a lenha.",
     products: [
       {
         name: "Margherita",
-        description: "Molho de tomate italiano, muçarela de búfala, tomate fresco, manjericão e azeite extravirgem.",
+        description: "Molho de tomate italiano, muçarela derretida, manjericão fresco e um fio de azeite. Borda alta e tostadinha do forno a lenha.",
         price: 49.9,
-        image: "/demo/pizza-margherita.svg",
+        image: "/demo/fotos/margherita.webp",
         tag: "Clássica",
         featured: true,
         options: salgada,
       },
       {
         name: "Calabresa",
-        description: "Calabresa artesanal fatiada, cebola roxa, azeitonas pretas e orégano.",
+        description: "Calabresa fatiada, muita muçarela puxando, cebola em rodelas, azeitonas verdes e orégano. A preferida da casa.",
         price: 46.9,
-        image: "/demo/pizza-calabresa.svg",
+        image: "/demo/fotos/calabresa.webp",
         options: salgada,
       },
       {
@@ -100,24 +125,24 @@ export const DEMO_MENU: { name: string; description: string; products: SeedProdu
       },
       {
         name: "Portuguesa",
-        description: "Presunto, ovos, cebola, ervilha, azeitonas e muçarela.",
+        description: "Presunto, ovos cozidos, cebola, ervilha, azeitonas pretas e muçarela, do jeito clássico.",
         price: 52.9,
-        image: "/demo/pizza-portuguesa.svg",
+        image: "/demo/fotos/portuguesa.webp",
         options: salgada,
       },
       {
         name: "Frango com Catupiry",
-        description: "Frango desfiado temperado na casa, Catupiry original e azeitonas.",
+        description: "Frango desfiado temperado na casa, coberto com faixas generosas de Catupiry original.",
         price: 52.9,
-        image: "/demo/pizza-frango-catupiry.svg",
+        image: "/demo/fotos/frango-catupiry.webp",
         featured: true,
         options: salgada,
       },
       {
         name: "Quatro Queijos",
-        description: "Muçarela, provolone, gorgonzola e parmesão.",
+        description: "Muçarela, provolone, gorgonzola e lascas de parmesão, gratinados no forno a lenha.",
         price: 54.9,
-        image: "/demo/pizza-quatro-queijos.svg",
+        image: "/demo/fotos/quatro-queijos.webp",
         options: salgada,
       },
     ],
@@ -130,7 +155,7 @@ export const DEMO_MENU: { name: string; description: string; products: SeedProdu
         name: "Pepperoni Artesanal",
         description: "Pepperoni curado, muçarela fior di latte e um toque de mel picante.",
         price: 58.9,
-        image: "/demo/pizza-pepperoni.svg",
+        image: "/demo/fotos/pepperoni.webp",
         tag: "Mais pedida",
         featured: true,
         options: salgada,
@@ -148,7 +173,7 @@ export const DEMO_MENU: { name: string; description: string; products: SeedProdu
         name: "Caipira",
         description: "Frango desfiado, milho, bacon crocante e Catupiry.",
         price: 56.9,
-        image: "/demo/pizza-caipira.svg",
+        image: "/demo/fotos/caipira.webp",
         options: salgada,
       },
       {
@@ -318,7 +343,7 @@ export const DEMO_STORE: Partial<Store> = {
   about:
     "Desde 2012 assando pizzas no forno a lenha com massa de fermentação natural e ingredientes selecionados. (Estabelecimento fictício de demonstração.)",
   logo_url: "/demo/logo-pizzaria.svg",
-  banner_url: "/demo/banner-pizzaria.svg",
+  banner_url: "/demo/fotos/banner.webp",
   primary_color: "#B7291C",
   accent_color: "#F2B138",
   background_color: "#FBF6EE",

@@ -1,7 +1,7 @@
 import crypto from "node:crypto";
 import { compactOldSlugs } from "./repo/stores";
 import { db } from "./db";
-import { createStoreWithOwner, createSuperadmin } from "./repo/platform";
+import { createStoreWithOwner, createSuperadmin, refreshDemoStore } from "./repo/platform";
 
 export const DEMO_SLUG = "brasaemassa";
 
@@ -33,6 +33,9 @@ export function ensureSetup(opts: { log?: (msg: string) => void } = {}) {
       template: "pizzaria",
     });
     log(`✔ Pizzaria de demonstração criada: /${DEMO_SLUG} (painel: ${email})`);
+  } else {
+    const n = refreshDemoStore(DEMO_SLUG);
+    if (n) log(`✔ Pizzaria de demonstração atualizada com fotos reais (${n} alteração(ões))`);
   }
 
   const hasSuper = d.prepare("SELECT 1 FROM users WHERE role = 'superadmin'").get();

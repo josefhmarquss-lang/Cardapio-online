@@ -234,3 +234,34 @@ export function removeSuperadmin(id: number, requesterId: number) {
   d.prepare("DELETE FROM users WHERE id = ? AND role = 'superadmin'").run(id);
   d.prepare("DELETE FROM app_kv WHERE k = ?").run(`equipe:${id}`);
 }
+
+/**
+ * Atualiza a loja de demonstração já existente com as fotos e textos novos do
+ * DEMO_MENU. Só troca o que ainda está com a ilustração/texto padrão; nada que
+ * o dono tenha mudado à mão é sobrescrito.
+ */
+export function refreshDemoStore(slug: string): number {
+  const d = db();
+  const store = d.prepare("SELECT id, banner_url FROM stores WHERE slug = ?").get(slug) as { id: number; banner_url: string | null } | undefined;
+  if (!store) return 0;
+  let changes = 0;
+  d.transaction(() => {
+    if (store.banner_url === "/demo/banner-pizzaria.svg" && DEMO_STORE.banner_url)
+      changes += d.prepare("UPDATE stores SET banner_url = ? WHERE id = ?").run(DEMO_STORE.banner_url, store.id).changes;
+    const upd = d.prepare("UPDATE products SET image_url = ?, description = ? WHERE store_id = ? AND name = ? AND image_url LIKE '/demo/%.svg'");
+    for (const cat of DEMO_MENU) for (const p of cat.products) if (!p.image.endsWith(".svg")) changes += upd.run(p.image, p.description, store.id, p.name).changes;
+    const combos = DEMO_MENU.find((c) => c.name === "Combos");
+    if (combos && !d.prepare("SELECT 1 FROM categories WHERE store_id = ? AND name = ?").get(store.id, combos.name)) {
+      d.prepare("UPDATE categories SET position = position + 1 WHERE store_id = ?").run(store.id);
+      const catId = Number(d.prepare("INSERT INTO categories (store_id, name, description, position) VALUES (?, ?, ?, 0)").run(store.id, combos.name, combos.description).lastInsertRowid);
+      combos.products.forEach((p, pi) => {
+        d.prepare(
+          `INSERT INTO products (store_id, category_id, name, description, price_cents, image_url, is_available, is_featured, tag, option_groups, position)
+           VALUES (?, ?, ?, ?, ?, ?, 1, ?, ?, ?, ?)`,
+        ).run(store.id, catId, p.name, p.description, Math.round(p.price * 100), p.image, p.featured ? 1 : 0, p.tag ?? "", JSON.stringify(p.options ?? []), pi);
+        changes++;
+      });
+    }
+  })();
+  return changes;
+}
