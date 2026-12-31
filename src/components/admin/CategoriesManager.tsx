@@ -51,11 +51,15 @@ export function CategoriesManager({ initial, counts }: { initial: Category[]; co
   }
 
   async function remove(c: Category) {
-    if (!window.confirm(`Excluir a categoria "${c.name}"?`)) return;
+    const n = counts[c.id] ?? 0;
+    const msg = n
+      ? `Excluir a categoria "${c.name}" e os ${n} produto(s) dela?\n\nOs produtos serão apagados do cardápio. Esta ação não pode ser desfeita.`
+      : `Excluir a categoria "${c.name}"?`;
+    if (!window.confirm(msg)) return;
     try {
-      await api(`/api/admin/categories/${c.id}`, "DELETE");
+      await api(`/api/admin/categories/${c.id}${n ? "?com_produtos=1" : ""}`, "DELETE");
       setCats((l) => l.filter((x) => x.id !== c.id));
-      toast("ok", "Categoria excluída.");
+      toast("ok", n ? `Categoria e ${n} produto(s) excluídos.` : "Categoria excluída.");
     } catch (e) {
       toast("error", e instanceof Error ? e.message : "Erro.");
     }

@@ -73,7 +73,8 @@ export const POST = route(async (req) => {
               ? [
                   {
                     id: "tamanho",
-                    name: "Tamanho",
+                    // "1 unidade / 5 unidades / 10 unidades" vira "Quantidade"
+                    name: sizes.every((s) => /^\s*\d+\s*(un|unid|unidade|unidades|pe[cç]as?|p[cç]s?|x)\b\.?/i.test(s.name)) ? "Quantidade" : "Tamanho",
                     min: 1,
                     max: 1,
                     items: sizes.map((s, i) => ({ id: `t${i + 1}`, name: s.name, price_cents: s.price_cents - base })),

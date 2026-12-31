@@ -37,6 +37,7 @@ Regras:
 - Use exatamente os nomes, descrições/ingredientes e preços que aparecem. Não invente nada: se não houver descrição, deixe "".
 - Preços em centavos (R$ 39,90 = 3990).
 - Se o produto tiver preços diferentes por tamanho (P/M/G, Broto/Grande, 300 ml/500 ml...), preencha "sizes" com cada tamanho e seu preço e coloque price_cents = 0.
+- O mesmo vale para QUANTIDADES: se o mesmo produto aparece vendido em quantidades diferentes (ex.: "1 coxinha R$ 1,49", "5 coxinhas R$ 6,99", "10 coxinhas R$ 12,99"), mesmo que em categorias separadas por quantidade ("Salgados — 5 unidades"), junte num produto só com o nome simples ("Coxinha de frango"), "sizes" = [{"name":"1 unidade",...},{"name":"5 unidades",...},{"name":"10 unidades",...}] em ordem crescente e price_cents = 0. Não crie categorias só de quantidade: coloque o produto na categoria do tipo dele (ex.: "Salgados"). Se o produto só existe em uma quantidade, deixe a quantidade no nome (ex.: "Pastel de carne – 5 unidades").
 - Se houver um só preço, sizes = [] e price_cents = o preço. Sem preço legível: price_cents = 0 e sizes = [].
 - Corrija só erros óbvios de leitura; mantenha a grafia em português.
 - Ignore textos que não são produtos (telefone, endereço, horários, propaganda).`;

@@ -58,8 +58,15 @@ export function updateCategory(
   return getCategory(storeId, id);
 }
 
-export function deleteCategory(storeId: number, id: number) {
+export function deleteCategory(storeId: number, id: number, withProducts = false) {
   getCategory(storeId, id);
+  if (withProducts) {
+    db().transaction(() => {
+      db().prepare("DELETE FROM products WHERE category_id = ? AND store_id = ?").run(id, storeId);
+      db().prepare("DELETE FROM categories WHERE id = ? AND store_id = ?").run(id, storeId);
+    })();
+    return;
+  }
   const { n } = db().prepare("SELECT COUNT(*) AS n FROM products WHERE category_id = ? AND store_id = ?").get(id, storeId) as {
     n: number;
   };
