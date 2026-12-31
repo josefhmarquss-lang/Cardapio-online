@@ -35,7 +35,7 @@ const PAYMENT_STATUS: Record<string, { label: string; cls: string }> = {
   REFUNDED: { label: "Estornada", cls: "bg-stone-200 text-stone-700" },
 };
 
-export function BillingPanel({ initial, initialState, productCount }: { initial: Billing; initialState: BillingState; productCount: number }) {
+export function BillingPanel({ initial, initialState, productCount, promoOpen = false }: { initial: Billing; initialState: BillingState; productCount: number; promoOpen?: boolean }) {
   const [b, setB] = useState(initial);
   const [state, setState] = useState(initialState);
   const [busy, setBusy] = useState<string | null>(null);
@@ -46,6 +46,7 @@ export function BillingPanel({ initial, initialState, productCount }: { initial:
   const [view, setView] = useState<Cycle>(curCycle);
   const per = (c: Cycle) => (c === "yearly" ? "/ano" : "/mês");
 
+  const [pick, setPick] = useState<PlanId>("essencial");
   const [doc, setDoc] = useState("");
   async function run(key: string, fn: () => Promise<{ billing: Billing; state: BillingState }>, ok?: string) {
     setBusy(key);
@@ -76,6 +77,46 @@ export function BillingPanel({ initial, initialState, productCount }: { initial:
               Falar com o suporte
             </a>
           )}
+        </Section>
+        <Section title="Assinar pelo painel" description="Escolha o plano, informe seu CPF ou CNPJ e pague por Pix, boleto ou cartão.">
+          <form
+            className="space-y-4"
+            onSubmit={(e) => {
+              e.preventDefault();
+              run("activate", () => api("/api/admin/billing/activate", "POST", { cpf_cnpj: doc, plan: pick, cycle: view }), "Assinatura criada! A mensalidade já aparece aqui.");
+            }}
+          >
+            <CycleToggle cycle={view} onChange={setView} />
+            <div className="grid gap-3 sm:grid-cols-2">
+              {(["essencial", "profissional"] as PlanId[]).map((id) => {
+                const promo = promoOpen && id === PROMO.plan && view === PROMO.cycle;
+                return (
+                  <button
+                    key={id}
+                    type="button"
+                    onClick={() => setPick(id)}
+                    className={`rounded-xl border-2 p-4 text-left ${pick === id ? "border-orange-500 bg-orange-50" : "border-stone-200"}`}
+                  >
+                    <p className="font-bold">{PLANS[id].name}</p>
+                    {promo && <p className="text-xs font-bold text-orange-700">🎁 {money(PROMO.price_cents)}/mês nos {PROMO.months} primeiros meses</p>}
+                    <p className="text-xl font-extrabold">
+                      {money(promo ? PROMO.price_cents : priceOf(id, view))}
+                      <span className="text-sm font-medium text-stone-500">{view === "yearly" ? "/ano" : "/mês"}</span>
+                    </p>
+                    <p className="text-sm text-stone-500">{PLANS[id].max_products === null ? "Produtos ilimitados" : `Até ${PLANS[id].max_products} produtos`}</p>
+                  </button>
+                );
+              })}
+            </div>
+            <div>
+              <label className="label">CPF ou CNPJ</label>
+              <input className="field" required inputMode="numeric" maxLength={18} value={doc} onChange={(e) => setDoc(formatCpfCnpj(e.target.value))} placeholder="000.000.000-00" />
+              <p className="hint">Usado apenas para a cobrança da mensalidade. A primeira vence hoje.</p>
+            </div>
+            <button className="btn-primary" disabled={!!busy}>
+              {busy === "activate" && <Loader2 className="size-4 animate-spin" />} Assinar agora
+            </button>
+          </form>
         </Section>
       </div>
     );

@@ -16,6 +16,8 @@ export const DELETE = route(async (req) => {
   const user = await getSessionUser();
   if (!user) throw new HttpError(401, "Sessão expirada. Entre novamente.");
   if (user.role !== "owner" || !user.store_id) throw new HttpError(403, "Acesso negado.");
+  // a exclusão agora é feita pelo suporte, a pedido do dono
+  if (process.env.ALLOW_SELF_DELETE !== "1") throw new HttpError(403, "Para excluir a conta, fale com o nosso suporte pelo WhatsApp.");
   rateLimit(`delete-account:${user.id}`, 5, 15 * 60_000);
   const { password } = schema.parse(await readJson(req));
   const d = db();

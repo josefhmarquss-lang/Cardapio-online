@@ -19,6 +19,7 @@ import {
   X,
 } from "lucide-react";
 import Link from "next/link";
+import { money } from "@/lib/format";
 import { usePathname } from "next/navigation";
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
 import { BRAND } from "@/lib/brand";
@@ -93,7 +94,7 @@ export function AdminShell({
   /** Superadmin dentro do painel da loja: mostra a faixa para voltar. */
   visiting?: boolean;
   store: { name: string; slug: string; logo_url: string | null; sound_enabled: boolean };
-  billing: { state: BillingState; canceled: boolean; dueDate: string | null; needsActivation?: boolean };
+  billing: { state: BillingState; canceled: boolean; dueDate: string | null; needsActivation?: boolean; priceCents?: number; payUrl?: string | null };
 }) {
   const path = usePathname();
   const [menuOpen, setMenuOpen] = useState(false);
@@ -346,33 +347,37 @@ export function AdminShell({
 
 const UNLOCKED_PATHS = ["/admin/assinatura", "/admin/conta"];
 
-function BillingBanner({ billing, path }: { billing: { state: BillingState; canceled: boolean; dueDate: string | null; needsActivation?: boolean }; path: string }) {
+function BillingBanner({ billing, path }: { billing: { state: BillingState; canceled: boolean; dueDate: string | null; needsActivation?: boolean; priceCents?: number; payUrl?: string | null }; path: string }) {
   const s = billing.state;
   if (path === "/admin/assinatura") return null;
   let tone = "";
   let text: React.ReactNode = null;
+  const price = billing.priceCents ? money(billing.priceCents) : null;
+  const left = (n: number) => (n === 0 ? "hoje" : n === 1 ? "amanhã" : `em ${n} dias`);
   if (s.kind === "trial") {
     tone = "bg-sky-50 text-sky-900 border-sky-200";
     text = (
       <>
         <strong>Teste grátis:</strong> {s.daysLeft === 0 ? "termina hoje" : s.daysLeft === 1 ? "termina amanhã" : `faltam ${s.daysLeft} dias`}.{" "}
-        {billing.canceled ? (
-          "Sua assinatura foi cancelada."
-        ) : billing.needsActivation ? (
-          <Link href="/admin/assinatura" className="font-semibold underline underline-offset-2">Ative sua assinatura para continuar depois do teste</Link>
-        ) : (
-          `A primeira mensalidade vence em ${formatYmd(billing.dueDate ?? s.until)}.`
-        )}
+        {billing.canceled
+          ? "Sua assinatura foi cancelada."
+          : billing.needsActivation
+            ? `Depois, assinatura${price ? ` de ${price}/mês` : ""}. Assine agora e não fique sem cardápio.`
+            : `A primeira mensalidade${price ? ` de ${price}` : ""} vence em ${formatYmd(billing.dueDate ?? s.until)}.`}
       </>
     );
-  } else if (s.kind === "active" && s.daysLeft <= 3 && billing.dueDate) {
+  } else if (s.kind === "active" && s.daysLeft <= 2 && billing.dueDate && !billing.canceled) {
     tone = "bg-amber-50 text-amber-900 border-amber-200";
-    text = <>Sua mensalidade vence em {formatYmd(billing.dueDate)}.</>;
+    text = (
+      <>
+        <strong>Lembrete:</strong> sua mensalidade{price ? ` de ${price}` : ""} vence {left(s.daysLeft)} ({formatYmd(billing.dueDate)}).
+      </>
+    );
   } else if (s.kind === "grace") {
     tone = "bg-red-50 text-red-900 border-red-200";
     text = (
       <>
-        <strong>Mensalidade em atraso.</strong> Pague até {formatYmd(s.lockOn)} para o seu cardápio não ser pausado.
+        <strong>Mensalidade{price ? ` de ${price}` : ""} em atraso.</strong> Pague até {formatYmd(s.lockOn)} para o seu cardápio não ser pausado.
       </>
     );
   } else if (s.kind === "locked") {
@@ -383,9 +388,15 @@ function BillingBanner({ billing, path }: { billing: { state: BillingState; canc
   return (
     <div className={`flex flex-wrap items-center justify-center gap-x-3 gap-y-1 border-b px-4 py-2.5 text-center text-sm ${tone}`}>
       <span>{text}</span>
-      <Link href="/admin/assinatura" className="font-bold underline underline-offset-2">
-        Ver assinatura
-      </Link>
+      {billing.payUrl && s.kind !== "trial" ? (
+        <a href={billing.payUrl} target="_blank" rel="noopener noreferrer" className="font-bold underline underline-offset-2">
+          Pagar agora
+        </a>
+      ) : (
+        <Link href="/admin/assinatura" className="font-bold underline underline-offset-2">
+          {billing.needsActivation ? "Assinar agora" : "Ver assinatura"}
+        </Link>
+      )}
     </div>
   );
 }

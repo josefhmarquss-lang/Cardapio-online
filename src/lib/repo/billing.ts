@@ -247,6 +247,21 @@ export async function signupStore(input: SignupInput): Promise<{ storeId: number
   }
 }
 
+/** Loja em cobrança manual (cadastrada pela plataforma) que decide assinar sozinha pelo painel. */
+export async function subscribeFromManual(storeId: number, cpfCnpj: string, plan: PlanId, cycle: Cycle) {
+  if (!asaasConfigured()) throw new HttpError(503, "Pagamento indisponível no momento. Fale com a gente pelo WhatsApp.");
+  const b = getBilling(storeId);
+  if (b.mode !== "manual") throw new HttpError(400, "Sua loja já usa a cobrança automática.");
+  // continua funcionando hoje; a primeira mensalidade vence hoje (com os dias de tolerância normais)
+  upsertBilling(storeId, { mode: "asaas", plan, cycle, trial_ends_at: null, paid_until: todayYmd(), canceled_at: null });
+  try {
+    return await activateSubscription(storeId, cpfCnpj);
+  } catch (e) {
+    upsertBilling(storeId, { mode: "manual", trial_ends_at: b.trial_ends_at ?? null, paid_until: b.paid_until ?? null });
+    throw e;
+  }
+}
+
 /** Ativa a cobrança de uma loja cadastrada sem CPF/CNPJ (cria cliente e assinatura no Asaas). */
 export async function activateSubscription(storeId: number, cpfCnpj: string) {
   if (!asaasConfigured()) throw new HttpError(503, "Pagamento indisponível no momento. Fale com a gente pelo WhatsApp.");

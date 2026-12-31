@@ -128,7 +128,7 @@ export default function Page() {
       </p>
       <ul>
         <li>
-          <strong>Assinantes</strong> podem corrigir os dados no painel e <strong>excluir a conta</strong> sozinhos em <em>Painel → Minha conta</em>.
+          <strong>Assinantes</strong> podem corrigir os dados no painel e pedir a <strong>exclusão da conta</strong> ao nosso suporte pelo WhatsApp (link em <em>Painel → Minha conta</em>).
         </li>
         <li>
           <strong>Clientes dos cardápios</strong> podem falar diretamente com o estabelecimento ou com a gente pelo contato abaixo; repassaremos o

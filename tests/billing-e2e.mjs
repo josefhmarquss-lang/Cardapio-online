@@ -160,18 +160,10 @@ try {
   const consent = db.prepare("SELECT * FROM consents WHERE user_id = ?").get(ownerRow.id);
   check(!!consent && consent.document === "termos+privacidade", "aceite dos termos registrado no banco");
   await p.goto(BASE + "/admin/conta", { waitUntil: "networkidle" });
-  await p.click("button:has-text('Quero excluir minha conta')");
-  await p.fill("#del-pass", "senha-errada");
-  await p.fill("#del-confirm", "excluir");
-  await p.click("button:has-text('Excluir definitivamente')");
-  await p.waitForSelector("text=Senha incorreta");
-  check(!!db.prepare("SELECT 1 FROM stores WHERE id = ?").get(ownerRow.store_id), "senha errada não exclui a conta");
-  await p.fill("#del-pass", "senha12345");
-  await p.click("button:has-text('Excluir definitivamente')");
-  await p.waitForURL(BASE + "/", { timeout: 15000 });
-  check(!db.prepare("SELECT 1 FROM stores WHERE id = ?").get(ownerRow.store_id), "dono excluiu a própria conta e a loja sumiu do banco");
-  check(!db.prepare("SELECT 1 FROM users WHERE id = ?").get(ownerRow.id), "usuário e aceite apagados junto");
-  check((await fetch(`${BASE}/${slug}`)).status === 404, "cardápio excluído responde 404");
+  check((await p.getByText("Quero excluir minha conta").count()) === 0, "botão de excluir conta não aparece mais (exclusão pelo suporte)");
+  const del = await p.request.delete(BASE + "/api/admin/account", { data: { password: "senha12345", confirm: "EXCLUIR" } });
+  check(del.status() === 403, "API não exclui a conta sem o suporte");
+  check(!!db.prepare("SELECT 1 FROM stores WHERE id = ?").get(ownerRow.store_id), "loja continua no banco");
 
   // ---------- lojas antigas não são afetadas ----------
   const demo = await (await fetch(`${BASE}/brasaemassa`)).text();

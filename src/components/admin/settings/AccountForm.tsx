@@ -1,6 +1,8 @@
 "use client";
 
-import { Loader2, LogOut, Trash2 } from "lucide-react";
+import { Loader2, LogOut } from "lucide-react";
+import { BRAND } from "@/lib/brand";
+import { whatsappNumber } from "@/lib/format";
 import { useState } from "react";
 import { api } from "../api";
 import { PageHeader, Section, useToast } from "../ui";
@@ -76,55 +78,17 @@ export function AccountForm({ email, name }: { email: string; name: string }) {
   );
 }
 
-/** Exclusão da conta pelo próprio dono (LGPD). */
+/** Exclusão da conta: feita pelo suporte, a pedido do dono. */
 function DeleteAccount() {
-  const [open, setOpen] = useState(false);
-  const [password, setPassword] = useState("");
-  const [confirm, setConfirm] = useState("");
-  const [busy, setBusy] = useState(false);
-  const toast = useToast();
-
-  async function remove(e: React.FormEvent) {
-    e.preventDefault();
-    if (confirm !== "EXCLUIR") return toast("error", "Digite EXCLUIR para confirmar.");
-    setBusy(true);
-    try {
-      const data = (await api("/api/admin/account", "DELETE", { password, confirm })) as { redirect?: string };
-      window.location.href = data?.redirect || "/";
-    } catch (err) {
-      toast("error", err instanceof Error ? err.message : "Erro.");
-      setBusy(false);
-    }
-  }
-
+  const sales = BRAND.salesWhatsapp ? `https://wa.me/${whatsappNumber(BRAND.salesWhatsapp)}?text=${encodeURIComponent("Olá! Quero excluir a conta da minha loja.")}` : null;
   return (
-    <Section
-      title="Excluir conta"
-      description="Apaga de vez a loja, o cardápio, os pedidos, as fotos e o seu acesso, e cancela a assinatura. Não dá para desfazer."
-    >
-      {!open ? (
-        <button type="button" className="btn-outline text-red-700" onClick={() => setOpen(true)}>
-          <Trash2 className="size-4" /> Quero excluir minha conta
-        </button>
+    <Section title="Excluir conta" description="Para excluir a sua conta e os dados da loja, fale com o nosso suporte pelo WhatsApp.">
+      {sales ? (
+        <a href={sales} target="_blank" rel="noopener noreferrer" className="btn-outline">
+          Falar com o suporte
+        </a>
       ) : (
-        <form onSubmit={remove} className="space-y-4">
-          <div>
-            <label className="label" htmlFor="del-pass">Sua senha</label>
-            <input id="del-pass" type="password" className="field" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} />
-          </div>
-          <div>
-            <label className="label" htmlFor="del-confirm">Digite EXCLUIR para confirmar</label>
-            <input id="del-confirm" className="field" required value={confirm} onChange={(e) => setConfirm(e.target.value.toUpperCase())} />
-          </div>
-          <div className="flex flex-wrap gap-3">
-            <button className="btn-danger" disabled={busy || confirm !== "EXCLUIR"}>
-              {busy && <Loader2 className="size-4 animate-spin" />} Excluir definitivamente
-            </button>
-            <button type="button" className="btn-ghost" onClick={() => setOpen(false)}>
-              Cancelar
-            </button>
-          </div>
-        </form>
+        <p className="text-sm text-stone-600">Fale com o nosso suporte.</p>
       )}
     </Section>
   );

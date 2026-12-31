@@ -91,8 +91,7 @@ export default function Page() {
 
       <h2>8. Cancelamento e exclusão</h2>
       <p>
-        Você pode cancelar a assinatura a qualquer momento em <em>Painel → Assinatura</em> e excluir a conta e todos os dados em{" "}
-        <em>Painel → Minha conta</em>.
+        Você pode cancelar a assinatura a qualquer momento em <em>Painel → Assinatura</em>. Para excluir a conta e todos os dados, fale com o nosso suporte pelo WhatsApp (o link fica em <em>Painel → Minha conta</em>).
       </p>
 
       <h2>9. Leis aplicáveis</h2>
