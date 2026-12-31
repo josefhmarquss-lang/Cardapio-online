@@ -41,6 +41,22 @@ const DESSERT: Rule[] = [
   { re: /petit|gateau|bolo|torta|sorvete/, img: "sobremesa-petit-gateau" },
 ];
 
+// salgados (fritos e assados)
+const SALGADO: Rule[] = [
+  { re: /pastel|pasteis|pasteizinho/, img: "salgado-pastel" },
+  { re: /mist|sortid|variad|cento|festa|combo/, img: "salgado-mix" },
+  { re: /coxinh/, img: "salgado-coxinha" },
+  { re: /bolinh[ao]s? de queijo/, img: "salgado-bolinha-queijo" },
+  { re: /bolinh[ao]s? de (carne|calabres|frango)|almondeg/, img: "salgado-bolinha-carne" },
+  { re: /kibe|quibe/, img: "salgado-kibe" },
+  { re: /esfiha|esfirra|esfiha/, img: "salgado-esfiha" },
+  { re: /enroladinho|salsicha|hot ?dog assado/, img: "salgado-enroladinho" },
+  { re: /risole|rissole|bauru|joelho|italiano/, img: "salgado-risole" },
+  { re: /empad/, img: "salgado-empada" },
+  { re: /pao de queijo|paes de queijo/, img: "salgado-pao-de-queijo" },
+  { re: /salgad/, img: "salgado-mix" },
+];
+
 const pick = (rules: Rule[], s: string) => rules.find((r) => r.re.test(s))?.img;
 
 export function stockPhotoFor(name: string, description: string, category: string): string | null {
@@ -48,14 +64,16 @@ export function stockPhotoFor(name: string, description: string, category: strin
   const all = `${n} ${norm(description)}`;
   const cat = norm(category);
   let img: string | undefined;
-  if (/pizza|broto|esfiha/.test(cat) || /\bpizza/.test(n)) {
+  if (/pizza|broto/.test(cat) || /\bpizza/.test(n)) {
     img = pick(PIZZA, n) ?? pick(PIZZA, all) ?? (/doce/.test(cat) ? "pizza-chocolate-morango" : "pizza-mucarela");
   } else if (/bebida|refri|drink|suco/.test(cat)) {
     img = pick(DRINK, all);
   } else if (/sobremesa|doce/.test(cat)) {
     img = pick(DESSERT, all);
+  } else if (/salgad|pastel|pasteis|esfiha|esfirra|coxinha|kibe|quibe|frito|assado|festa/.test(cat)) {
+    img = pick(SALGADO, n) ?? pick(SALGADO, all) ?? "salgado-mix";
   } else {
-    img = pick(DRINK, n) ?? pick(DESSERT, n);
+    img = pick(SALGADO, n) ?? pick(DRINK, n) ?? pick(DESSERT, n);
   }
   return img ? `/demo/${img}.svg` : null;
 }
