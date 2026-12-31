@@ -176,7 +176,8 @@ export type SignupInput = {
   slug: string;
   whatsapp: string;
   owner_name: string;
-  cpf_cnpj: string;
+  /** Opcional: sem ele, a assinatura é criada depois, no painel (ativateSubscription). */
+  cpf_cnpj?: string;
   email: string;
   password: string;
 };
@@ -186,6 +187,21 @@ export async function signupStore(input: SignupInput): Promise<{ storeId: number
   const plan = PLANS[input.plan];
   const slug = checkAvailability(input.slug || input.store_name, input.email);
   const trialEnds = addDays(todayYmd(), TRIAL_DAYS);
+
+  // sem CPF/CNPJ: a loja nasce em teste e a cobrança é ativada depois, no painel
+  if (!input.cpf_cnpj) {
+    const created = createStoreWithOwner({
+      name: input.store_name,
+      slug,
+      owner_name: input.owner_name,
+      owner_email: input.email,
+      owner_password: input.password,
+      whatsapp: input.whatsapp,
+      template: "blank",
+      billing: { mode: "asaas", plan: plan.id, cycle: input.cycle, trial_ends_at: trialEnds },
+    });
+    return created;
+  }
 
   const customer = await asaas.createCustomer({
     name: input.owner_name,
@@ -229,6 +245,42 @@ export async function signupStore(input: SignupInput): Promise<{ storeId: number
     await asaas.deleteSubscription(subscription.id).catch(() => {});
     throw e;
   }
+}
+
+/** Ativa a cobrança de uma loja cadastrada sem CPF/CNPJ (cria cliente e assinatura no Asaas). */
+export async function activateSubscription(storeId: number, cpfCnpj: string) {
+  if (!asaasConfigured()) throw new HttpError(503, "Pagamento indisponível no momento. Fale com a gente pelo WhatsApp.");
+  const b = getBilling(storeId);
+  if (b.mode !== "asaas") throw new HttpError(400, "Sua loja não usa a cobrança automática.");
+  if (b.asaas_subscription_id) throw new HttpError(400, "A assinatura já está ativa.");
+  const store = db().prepare("SELECT name, slug, whatsapp FROM stores WHERE id = ?").get(storeId) as { name: string; slug: string; whatsapp: string };
+  const owner = db().prepare("SELECT name, email FROM users WHERE store_id = ? AND role = 'owner' ORDER BY id LIMIT 1").get(storeId) as { name: string; email: string };
+  const plan = PLANS[isPlanId(b.plan) ? b.plan : "essencial"];
+  const cycle = cycleOf(b);
+  const promo = isPromoChoice(plan.id, cycle) && !b.promo && promoOpen();
+  const today = todayYmd();
+  const customer =
+    b.asaas_customer_id ??
+    (
+      await asaas.createCustomer({
+        name: owner.name,
+        email: owner.email,
+        cpfCnpj: cpfCnpj,
+        mobilePhone: (store.whatsapp || "").replace(/\D/g, "").replace(/^55(?=\d{10,11}$)/, ""),
+        externalReference: `loja:${store.slug}`,
+      })
+    ).id;
+  const sub = await asaas.createSubscription({
+    customer,
+    value: (promo ? PROMO.price_cents : priceOf(plan.id, cycle)) / 100,
+    nextDueDate: b.trial_ends_at && b.trial_ends_at > today ? b.trial_ends_at : today,
+    cycle: asaasCycle(cycle),
+    description: describe(plan.name, cycle, store.name),
+    externalReference: `loja:${store.slug}`,
+  });
+  upsertBilling(storeId, { asaas_customer_id: customer, asaas_subscription_id: sub.id, canceled_at: null });
+  if (promo) db().prepare("UPDATE store_billing SET promo = 1, promo_left = ? WHERE store_id = ?").run(PROMO.months, storeId);
+  return refreshBilling(storeId, 0);
 }
 
 // ---------------- ações do dono da loja ----------------

@@ -38,12 +38,13 @@ export default async function SignupPage(props: PageProps<"/assinar">) {
         </div>
       </header>
       <main className="mx-auto max-w-5xl px-5 py-10">
-        <h1 className="text-3xl font-extrabold tracking-tight">Crie o cardápio da sua loja</h1>
+        <h1 className="text-3xl font-extrabold tracking-tight">Faça o pré-cadastro da sua loja</h1>
         <p className="mt-2 text-stone-600">
-          {TRIAL_DAYS > 0 ? `${TRIAL_DAYS} dias grátis para testar. ` : ""}Depois, mensalidade pelo Pix, boleto ou cartão. Cancele quando quiser.
+          <strong className="text-stone-900">Nenhum valor será cobrado agora</strong> e não pedimos forma de pagamento: só o nome da loja, o WhatsApp e seus dados de acesso.
+          {TRIAL_DAYS > 0 ? ` Teste ${TRIAL_DAYS} dias grátis e só ative a assinatura se gostar.` : ""}
         </p>
         <ul className="mt-5 flex flex-wrap gap-2 text-sm font-semibold">
-          {[TRIAL_DAYS > 0 ? `${TRIAL_DAYS} dias grátis` : null, "Não pede cartão agora", "Sem comissão por pedido", "Cancele quando quiser"]
+          {[TRIAL_DAYS > 0 ? `${TRIAL_DAYS} dias grátis` : null, "Nada é cobrado agora", "Sem cartão e sem CPF", "Sem comissão por pedido", "Cancele quando quiser"]
             .filter(Boolean)
             .map((t) => (
               <li key={t} className="rounded-full bg-emerald-50 px-3 py-1.5 text-emerald-800 ring-1 ring-emerald-200">

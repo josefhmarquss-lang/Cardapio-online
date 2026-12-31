@@ -6,6 +6,7 @@ import { useState } from "react";
 import { BRAND } from "@/lib/brand";
 import { formatYmd, type BillingState } from "@/lib/billing-state";
 import { money, whatsappNumber } from "@/lib/format";
+import { formatCpfCnpj } from "@/lib/cpf";
 import { annualPerMonth, annualSavings, isPlanId, PLANS, priceOf, PROMO, type Cycle, type PlanId } from "@/lib/plans";
 import { CycleToggle } from "@/components/SignupForm";
 import { api } from "./api";
@@ -22,6 +23,7 @@ type Billing = {
   open_payment: Payment | null;
   payments: Payment[];
   promo_left?: number;
+  asaas_subscription_id?: string | null;
 };
 
 const PAYMENT_STATUS: Record<string, { label: string; cls: string }> = {
@@ -44,6 +46,7 @@ export function BillingPanel({ initial, initialState, productCount }: { initial:
   const [view, setView] = useState<Cycle>(curCycle);
   const per = (c: Cycle) => (c === "yearly" ? "/ano" : "/mês");
 
+  const [doc, setDoc] = useState("");
   async function run(key: string, fn: () => Promise<{ billing: Billing; state: BillingState }>, ok?: string) {
     setBusy(key);
     try {
@@ -114,7 +117,28 @@ export function BillingPanel({ initial, initialState, productCount }: { initial:
           </div>
         </div>
 
-        {!b.canceled_at && (
+        {b.mode === "asaas" && !b.asaas_subscription_id && !b.canceled_at && (
+          <Section title="Ativar assinatura" description="Informe seu CPF ou CNPJ para gerar a mensalidade. Você paga por Pix, boleto ou cartão.">
+            <form
+              className="flex flex-col gap-3 sm:flex-row sm:items-end"
+              onSubmit={(e) => {
+                e.preventDefault();
+                run("activate", () => api("/api/admin/billing/activate", "POST", { cpf_cnpj: doc }), "Assinatura ativada! A mensalidade já aparece aqui.");
+              }}
+            >
+              <div className="flex-1">
+                <label className="label">CPF ou CNPJ</label>
+                <input className="field" required inputMode="numeric" maxLength={18} value={doc} onChange={(e) => setDoc(formatCpfCnpj(e.target.value))} placeholder="000.000.000-00" />
+                <p className="hint">Usado apenas para a cobrança da mensalidade.</p>
+              </div>
+              <button className="btn-primary sm:mb-6" disabled={!!busy}>
+                {busy === "activate" && <Loader2 className="size-4 animate-spin" />} Ativar assinatura
+              </button>
+            </form>
+          </Section>
+        )}
+
+        {!b.canceled_at && b.asaas_subscription_id && (
           <Section title="Mensalidade" description="Pague por Pix, boleto ou cartão na página segura do Asaas.">
             {open ? (
               <div className="flex flex-col gap-4 rounded-xl border border-stone-200 p-4 sm:flex-row sm:items-center">

@@ -33,12 +33,17 @@ try {
   await p.locator("label:has-text('Endereço do cardápio') + div input").fill(`pizzapromo${uniq}`);
   await p.fill("input[placeholder='(82) 99999-9999']", "(82) 99876-5432");
   await p.locator("label:has-text('Nome completo') + input").fill("Maria da Silva");
-  await p.locator("label:has-text('CPF ou CNPJ') + input").fill("11144477735");
   await p.locator("label:has-text('E-mail') + input").fill(`promo-${uniq}@exemplo.com`);
   await p.locator("input[autocomplete='new-password']").fill("senha12345");
   await p.locator("input[type=checkbox]").check();
+  const subsBefore = fake.state.subscriptions.length;
   await p.getByRole("button", { name: "Criar meu cardápio" }).click();
   await p.waitForURL(/\/admin/, { timeout: 20000 });
+  check(fake.state.subscriptions.length === subsBefore, "cadastro sem CPF não cria cobrança ainda");
+  await p.goto(BASE + "/admin/assinatura", { waitUntil: "networkidle" });
+  await p.locator("input[placeholder='000.000.000-00']").fill("11144477735");
+  await p.getByRole("button", { name: "Ativar assinatura" }).click();
+  await p.getByText("Assinatura ativada").waitFor({ timeout: 15000 });
   const sub = fake.state.subscriptions.at(-1);
   check(sub.value === 39.9 && sub.cycle === "MONTHLY", `assinatura criada a R$ ${sub.value} (${sub.cycle})`);
   const row = db.prepare("SELECT b.* FROM store_billing b JOIN stores s ON s.id = b.store_id WHERE s.slug = ?").get(`pizzapromo${uniq}`);

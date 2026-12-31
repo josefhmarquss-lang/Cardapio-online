@@ -19,7 +19,7 @@ export default async function PanelLayout({ children }: LayoutProps<"/admin">) {
       user={{ name: user.name, email: isPendingOwnerEmail(user.email) ? "Acesso do dono ainda não definido" : user.email }}
       visiting={await isSuperadminVisiting()}
       store={{ name: store.name, slug: store.slug, logo_url: store.logo_url, sound_enabled: store.sound_enabled }}
-      billing={{ state, canceled: !!billing.canceled_at, dueDate: billing.open_payment?.due_date ?? null }}
+      billing={{ state, canceled: !!billing.canceled_at, dueDate: billing.open_payment?.due_date ?? null, needsActivation: billing.mode === "asaas" && !billing.asaas_subscription_id && !billing.canceled_at }}
     >
       {children}
     </AdminShell>

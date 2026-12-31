@@ -20,7 +20,7 @@ const schema = z.object({
     .trim()
     .refine((v) => onlyDigits(v).length >= 10 && onlyDigits(v).length <= 13, "WhatsApp com DDD"),
   owner_name: z.string().trim().min(3, "informe seu nome completo").max(80),
-  cpf_cnpj: z.string().trim().refine(isValidCpfCnpj, "CPF ou CNPJ inválido"),
+  cpf_cnpj: z.string().trim().default("").refine((v) => !v || isValidCpfCnpj(v), "CPF ou CNPJ inválido"),
   email: z.string().trim().email("e-mail inválido").max(160),
   password: passwordSchema,
   accept_terms: z.literal(true, "é preciso aceitar os Termos de Uso e a Política de Privacidade"),
@@ -32,7 +32,7 @@ export const POST = route(async (req) => {
   const { accept_terms: _accepted, ...input } = schema.parse(await readJson(req));
   const { storeId } = await signupStore({
     ...input,
-    cpf_cnpj: onlyDigits(input.cpf_cnpj),
+    cpf_cnpj: onlyDigits(input.cpf_cnpj) || undefined,
     // o Asaas espera DDD + número, sem o 55 do país
     whatsapp: onlyDigits(input.whatsapp).replace(/^55(?=\d{10,11}$)/, ""),
   });

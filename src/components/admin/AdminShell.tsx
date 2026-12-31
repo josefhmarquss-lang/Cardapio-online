@@ -93,7 +93,7 @@ export function AdminShell({
   /** Superadmin dentro do painel da loja: mostra a faixa para voltar. */
   visiting?: boolean;
   store: { name: string; slug: string; logo_url: string | null; sound_enabled: boolean };
-  billing: { state: BillingState; canceled: boolean; dueDate: string | null };
+  billing: { state: BillingState; canceled: boolean; dueDate: string | null; needsActivation?: boolean };
 }) {
   const path = usePathname();
   const [menuOpen, setMenuOpen] = useState(false);
@@ -346,7 +346,7 @@ export function AdminShell({
 
 const UNLOCKED_PATHS = ["/admin/assinatura", "/admin/conta"];
 
-function BillingBanner({ billing, path }: { billing: { state: BillingState; canceled: boolean; dueDate: string | null }; path: string }) {
+function BillingBanner({ billing, path }: { billing: { state: BillingState; canceled: boolean; dueDate: string | null; needsActivation?: boolean }; path: string }) {
   const s = billing.state;
   if (path === "/admin/assinatura") return null;
   let tone = "";
@@ -356,7 +356,13 @@ function BillingBanner({ billing, path }: { billing: { state: BillingState; canc
     text = (
       <>
         <strong>Teste grátis:</strong> {s.daysLeft === 0 ? "termina hoje" : s.daysLeft === 1 ? "termina amanhã" : `faltam ${s.daysLeft} dias`}.{" "}
-        {billing.canceled ? "Sua assinatura foi cancelada." : `A primeira mensalidade vence em ${formatYmd(billing.dueDate ?? s.until)}.`}
+        {billing.canceled ? (
+          "Sua assinatura foi cancelada."
+        ) : billing.needsActivation ? (
+          <Link href="/admin/assinatura" className="font-semibold underline underline-offset-2">Ative sua assinatura para continuar depois do teste</Link>
+        ) : (
+          `A primeira mensalidade vence em ${formatYmd(billing.dueDate ?? s.until)}.`
+        )}
       </>
     );
   } else if (s.kind === "active" && s.daysLeft <= 3 && billing.dueDate) {
