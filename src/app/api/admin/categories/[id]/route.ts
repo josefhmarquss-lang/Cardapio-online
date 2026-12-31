@@ -19,6 +19,8 @@ export const PUT = route(async (req, ctx: Ctx) => {
 
 export const DELETE = route(async (req, ctx: Ctx) => {
   const { storeId } = await requireOwner();
-  deleteCategory(storeId, await idOf(ctx), new URL(req.url).searchParams.get("com_produtos") === "1");
+  const q = new URL(req.url).searchParams;
+  const moveTo = Number(q.get("mover_para")) || undefined;
+  deleteCategory(storeId, await idOf(ctx), q.get("com_produtos") === "1", moveTo);
   return json({ ok: true });
 });

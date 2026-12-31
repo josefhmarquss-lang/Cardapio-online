@@ -58,8 +58,17 @@ export function updateCategory(
   return getCategory(storeId, id);
 }
 
-export function deleteCategory(storeId: number, id: number, withProducts = false) {
+export function deleteCategory(storeId: number, id: number, withProducts = false, moveTo?: number) {
   getCategory(storeId, id);
+  if (moveTo) {
+    if (moveTo === id) throw new HttpError(400, "Escolha outra categoria.");
+    getCategory(storeId, moveTo);
+    db().transaction(() => {
+      db().prepare("UPDATE products SET category_id = ? WHERE category_id = ? AND store_id = ?").run(moveTo, id, storeId);
+      db().prepare("DELETE FROM categories WHERE id = ? AND store_id = ?").run(id, storeId);
+    })();
+    return;
+  }
   if (withProducts) {
     db().transaction(() => {
       db().prepare("DELETE FROM products WHERE category_id = ? AND store_id = ?").run(id, storeId);
