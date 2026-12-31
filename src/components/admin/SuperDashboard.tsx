@@ -269,17 +269,24 @@ function Inner({ summary, myId, initial, admins, payments, resets, storesOnly = 
   }
 
   async function makeAutomatic(r: Row) {
+    const paid = window.confirm(
+      `Passar "${r.name}" para cobrança automática.\n\nO dono JÁ FEZ o primeiro pagamento?\n\nOK = já pagou (você informa a data do pagamento)\nCancelar = ainda não pagou (você informa a data da primeira cobrança)`,
+    );
     const typed = window.prompt(
-      `Passar "${r.name}" para cobrança automática?\n\nDigite a data em que o dono fez o primeiro pagamento (DD/MM/AAAA). A mensalidade vai vencer todo mês nesse mesmo dia. O dono recebe o aviso 3 dias antes e paga pelo painel; se não pagar, o cardápio é pausado.`,
+      paid
+        ? "Data em que o dono fez o primeiro pagamento (DD/MM/AAAA). A mensalidade vence todo mês nesse mesmo dia."
+        : "Data da primeira cobrança (DD/MM/AAAA). Até lá a loja fica em teste grátis; nesse dia vence a primeira mensalidade.",
     );
     if (typed === null) return;
     const m = typed.trim().match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
     if (!m) return toast("error", "Data inválida. Use DD/MM/AAAA.");
     const ymd = `${m[3]}-${m[2].padStart(2, "0")}-${m[1].padStart(2, "0")}`;
     try {
-      const r2 = (await api(`/api/super/stores/${r.id}`, "PATCH", { billing_mode: "automatic", first_payment_date: ymd })) as { billing?: { paid_until?: string } };
-      const until = r2.billing?.paid_until?.split("-").reverse().join("/");
-      toast("ok", `Cobrança automática ligada. Próximo vencimento: ${until ?? "—"}.`);
+      const r2 = (await api(`/api/super/stores/${r.id}`, "PATCH", paid ? { billing_mode: "automatic", first_payment_date: ymd } : { billing_mode: "automatic", first_due_date: ymd })) as {
+        billing?: { paid_until?: string | null; trial_ends_at?: string | null };
+      };
+      const due = (r2.billing?.paid_until || r2.billing?.trial_ends_at || "").split("-").reverse().join("/");
+      toast("ok", paid ? `Cobrança automática ligada. Próximo vencimento: ${due}.` : `Teste grátis até ${due}. Nesse dia vence a primeira mensalidade.`);
       await reload();
     } catch (err) {
       toast("error", err instanceof Error ? err.message : "Erro.");

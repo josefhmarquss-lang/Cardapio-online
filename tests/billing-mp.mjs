@@ -118,6 +118,14 @@ try {
   await q.goto(BASE + `/admin/assinatura?payment_id=${pay3.id}`, { waitUntil: "networkidle" });
   const ana2 = db.prepare("SELECT * FROM store_billing WHERE store_id = ?").get(anaId);
   check(ana2.paid_until === addMonth(addMonth(first)), `pagou e o vencimento seguiu o mesmo dia: ${ana2.paid_until}`);
+  // loja manual que ainda não pagou: teste grátis até a data da primeira cobrança
+  await sup.request.post(BASE + "/api/super/stores", { data: { name: `Trial MP ${uniq}`, owner_name: "Teo", owner_email: `t-${uniq}@exemplo.com`, owner_password: "senha12345", whatsapp: "82999997777", plan: "essencial" } });
+  const tId = db.prepare("SELECT id FROM stores WHERE name = ?").get(`Trial MP ${uniq}`)?.id;
+  const due = (() => { const d = new Date(`${today}T12:00:00Z`); d.setUTCDate(d.getUTCDate() + 3); return d.toISOString().slice(0, 10); })();
+  const tr = await (await sup.request.patch(BASE + `/api/super/stores/${tId}`, { data: { billing_mode: "automatic", first_due_date: due } })).json();
+  check(tr.billing?.mode === "asaas" && tr.billing.trial_ends_at === due && !tr.billing.paid_until, `ainda não pagou: teste grátis até ${tr.billing?.trial_ends_at}`);
+  const past = await sup.request.patch(BASE + `/api/super/stores/${tId}`, { data: { billing_mode: "automatic", first_due_date: "2020-01-01" } });
+  check(!past.ok(), "não aceita loja que já está automática / data no passado");
   check(asaas.state.subscriptions.length === 0 && asaas.state.links.length === 0, "nada foi criado no Asaas");
 } catch (e) {
   fails++;

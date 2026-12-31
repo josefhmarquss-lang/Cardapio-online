@@ -496,6 +496,15 @@ export function setAutomaticBilling(storeId: number, firstPaid: string) {
   return getBilling(storeId);
 }
 
+/** Loja manual que ainda não pagou: fica em teste grátis até a data da primeira cobrança. */
+export function setAutomaticBillingFromTrial(storeId: number, firstDue: string) {
+  const b = getBilling(storeId);
+  if (b.mode !== "manual") throw new HttpError(400, "A loja já está na cobrança automática.");
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(firstDue) || firstDue < todayYmd()) throw new HttpError(400, "Informe a data da primeira cobrança (hoje ou depois).");
+  upsertBilling(storeId, { mode: "asaas", trial_ends_at: firstDue, paid_until: null, canceled_at: null, open_payment: null });
+  return getBilling(storeId);
+}
+
 export function setPlan(storeId: number, plan: PlanId, cycle?: Cycle) {
   upsertBilling(storeId, cycle ? { plan, cycle } : { plan });
 }
