@@ -10,6 +10,7 @@ import { storeIsOperational } from "@/lib/repo/billing";
 import { getPublicMenu } from "@/lib/repo/catalog";
 import { publicPromo } from "@/lib/repo/promo";
 import { getStoreBySlug, slugAliasTarget } from "@/lib/repo/stores";
+import { redirectToStoreSubdomain, storePath } from "@/lib/subdomain-redirect";
 
 // sempre renderiza com os dados atuais do banco: alterações do painel aparecem na hora
 export const dynamic = "force-dynamic";
@@ -37,9 +38,10 @@ export default async function StoreMenuPage(props: PageProps<"/[slug]">) {
   if (!store) {
     // link antigo (a loja trocou de endereço): leva para o endereço atual
     const target = slugAliasTarget(slug);
-    if (target) permanentRedirect(`/${target}`);
+    if (target) permanentRedirect(storePath(target));
   }
   if (!store || !store.is_active) notFound();
+  await redirectToStoreSubdomain(store.slug);
   if (!(await storeIsOperational(store.id)))
     return (
       <div style={storeThemeVars(store)} className="grid min-h-dvh place-items-center bg-page px-6 text-center text-ink-main">
