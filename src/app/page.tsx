@@ -20,6 +20,7 @@ import { asaasLive } from "@/lib/asaas";
 import { BRAND } from "@/lib/brand";
 import { PLANS, TRIAL_DAYS } from "@/lib/plans";
 import { PricingPlans } from "@/components/PricingPlans";
+import { promoOpen } from "@/lib/repo/billing";
 import { menuImportConfigured } from "@/lib/menu-import";
 import { whatsappNumber } from "@/lib/format";
 
@@ -609,7 +610,7 @@ export default function Home() {
             <h2 className="mt-2 text-3xl font-extrabold tracking-tight sm:text-4xl">Mensalidade fixa. Sem comissão por pedido.</h2>
             <p className="mt-3 text-stone-600">Os dois planos têm todos os recursos. A diferença é a quantidade de produtos.</p>
           </div>
-          <PricingPlans plans={BRAND.plans} signup={!!signup} sales={sales} />
+          <PricingPlans plans={BRAND.plans} signup={!!signup} sales={sales} promo={!!signup && promoOpen()} />
         </div>
       </section>
 

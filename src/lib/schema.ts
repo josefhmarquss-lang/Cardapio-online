@@ -157,6 +157,8 @@ CREATE TABLE IF NOT EXISTS store_billing (
   asaas_customer_id     TEXT,
   asaas_subscription_id TEXT,
   cycle                 TEXT NOT NULL DEFAULT 'monthly',
+  promo                 INTEGER NOT NULL DEFAULT 0,
+  promo_left            INTEGER NOT NULL DEFAULT 0,
   canceled_at           TEXT,
   open_payment          TEXT,
   payments              TEXT NOT NULL DEFAULT '[]',

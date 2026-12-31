@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { LegalPage } from "@/components/legal/LegalPage";
 import { BRAND } from "@/lib/brand";
 import { COMPANY, contactLine } from "@/lib/legal";
-import { PLANS, TRIAL_DAYS } from "@/lib/plans";
+import { PLANS, PROMO, TRIAL_DAYS } from "@/lib/plans";
 import { money } from "@/lib/format";
 
 export const metadata: Metadata = { title: `Termos de Uso — ${BRAND.searchName}` };
@@ -38,6 +38,10 @@ export default function Page() {
         <li>
           Plano anual, pago uma vez por ano: Essencial {money(PLANS.essencial.annual_cents)}/ano e Profissional {money(PLANS.profissional.annual_cents)}/ano. A
           renovação é anual e, como no mensal, não há fidelidade além do período já pago.
+        </li>
+        <li>
+          Promoção de lançamento, para as primeiras {PROMO.slots} lojas que assinarem o Essencial mensal pelo site: {money(PROMO.price_cents)}/mês nas {PROMO.months}{" "}
+          primeiras mensalidades; depois, o preço normal de {money(PLANS.essencial.price_cents)}/mês. Trocar de plano ou de ciclo encerra a promoção.
         </li>
         {TRIAL_DAYS > 0 && <li>Novas contas têm {TRIAL_DAYS} dias grátis. Nada é cobrado se você cancelar dentro desse período.</li>}
         <li>A mensalidade é cobrada pelo Asaas, por Pix, boleto ou cartão, e não há fidelidade.</li>

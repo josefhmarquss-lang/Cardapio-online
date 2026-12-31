@@ -46,4 +46,11 @@ export function monthsCoveredBy(valueCents: number): number {
 
 export const cycleLabel = (c: Cycle) => (c === "yearly" ? "/ano" : "/mês");
 
+/**
+ * Promoção de lançamento: Essencial mensal por R$ 39,90 nas 3 primeiras mensalidades
+ * (depois volta ao preço normal), para as primeiras 50 lojas que assinarem.
+ */
+export const PROMO = { plan: "essencial" as PlanId, cycle: "monthly" as Cycle, price_cents: 3990, months: 3, slots: 50 };
+export const isPromoChoice = (plan: PlanId, cycle: Cycle) => plan === PROMO.plan && cycle === PROMO.cycle;
+
 export const TRIAL_DAYS = Math.max(0, Number(process.env.TRIAL_DAYS ?? 3) || 0);

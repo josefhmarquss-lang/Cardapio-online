@@ -26,6 +26,8 @@ function migrate(db: Database.Database) {
   const has = (table: string, col: string) =>
     (db.prepare(`PRAGMA table_info(${table})`).all() as { name: string }[]).some((c) => c.name === col);
   if (!has("store_billing", "cycle")) db.exec("ALTER TABLE store_billing ADD COLUMN cycle TEXT NOT NULL DEFAULT 'monthly'");
+  if (!has("store_billing", "promo")) db.exec("ALTER TABLE store_billing ADD COLUMN promo INTEGER NOT NULL DEFAULT 0");
+  if (!has("store_billing", "promo_left")) db.exec("ALTER TABLE store_billing ADD COLUMN promo_left INTEGER NOT NULL DEFAULT 0");
 }
 
 /** Conexão única (reaproveitada entre hot-reloads em desenvolvimento). */

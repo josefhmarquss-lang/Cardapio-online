@@ -6,7 +6,7 @@ import { useState } from "react";
 import { BRAND } from "@/lib/brand";
 import { formatYmd, type BillingState } from "@/lib/billing-state";
 import { money, whatsappNumber } from "@/lib/format";
-import { annualPerMonth, annualSavings, isPlanId, PLANS, priceOf, type Cycle, type PlanId } from "@/lib/plans";
+import { annualPerMonth, annualSavings, isPlanId, PLANS, priceOf, PROMO, type Cycle, type PlanId } from "@/lib/plans";
 import { CycleToggle } from "@/components/SignupForm";
 import { api } from "./api";
 import { PageHeader, Section, useToast } from "./ui";
@@ -21,6 +21,7 @@ type Billing = {
   canceled_at: string | null;
   open_payment: Payment | null;
   payments: Payment[];
+  promo_left?: number;
 };
 
 const PAYMENT_STATUS: Record<string, { label: string; cls: string }> = {
@@ -103,8 +104,13 @@ export function BillingPanel({ initial, initialState, productCount }: { initial:
             <p className="text-lg font-extrabold">{statusBox.title}</p>
             <p className="text-sm opacity-90">{statusBox.text}</p>
             <p className="mt-1 text-sm">
-              Plano <strong>{plan.name}{curCycle === "yearly" ? " anual" : ""}</strong> — {money(priceOf(plan.id, curCycle))}{per(curCycle)}
+              Plano <strong>{plan.name}{curCycle === "yearly" ? " anual" : ""}</strong> — {b.promo_left ? money(PROMO.price_cents) : money(priceOf(plan.id, curCycle))}{per(curCycle)}
             </p>
+            {!!b.promo_left && (
+              <p className="mt-1 text-sm font-semibold">
+                🎁 Promoção de lançamento: {b.promo_left === 1 ? "falta 1 mensalidade" : `faltam ${b.promo_left} mensalidades`} a {money(PROMO.price_cents)}. Depois, {money(priceOf(plan.id, curCycle))}/mês. Trocar de plano encerra a promoção.
+              </p>
+            )}
           </div>
         </div>
 

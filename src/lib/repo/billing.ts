@@ -4,7 +4,7 @@ import { asaas, asaasConfigured, OPEN_STATUSES, PAID_STATUSES, type AsaasPayment
 import { addDays, addMonths, billingState, maxYmd, todayYmd, type BillingInfo } from "../billing-state";
 import { db } from "../db";
 import { HttpError } from "../errors";
-import { isCycle, isPlanId, monthsCoveredBy, PLANS, priceOf, TRIAL_DAYS, type Cycle, type PlanId } from "../plans";
+import { isCycle, isPlanId, isPromoChoice, monthsCoveredBy, PLANS, priceOf, PROMO, TRIAL_DAYS, type Cycle, type PlanId } from "../plans";
 import { checkAvailability, createStoreWithOwner } from "./platform";
 
 export type PaymentSummary = {
@@ -23,6 +23,8 @@ export type BillingRow = BillingInfo & {
   open_payment: PaymentSummary | null;
   payments: PaymentSummary[];
   synced_at: string | null;
+  promo?: number;
+  promo_left?: number;
 };
 
 type Raw = Record<string, unknown>;
@@ -100,7 +102,30 @@ export async function syncBilling(storeId: number): Promise<BillingRow> {
     )
     .run(paidUntil, open ? JSON.stringify(toSummary(open)) : null, JSON.stringify(payments.slice(0, 12).map(toSummary)), new Date().toISOString(), storeId);
   announcePayments(storeId, payments);
+  await settlePromo(storeId, payments);
   return getBilling(storeId);
+}
+
+/** Ainda há vagas na promoção de lançamento? */
+export function promoOpen(): boolean {
+  const { n } = db().prepare("SELECT COUNT(*) AS n FROM store_billing WHERE promo = 1").get() as { n: number };
+  return n < PROMO.slots;
+}
+
+/** Depois das mensalidades promocionais pagas, a assinatura volta ao preço normal. */
+async function settlePromo(storeId: number, payments: AsaasPayment[]) {
+  const b = getBilling(storeId);
+  if (!b.promo_left || !b.asaas_subscription_id || b.canceled_at) return;
+  const paid = payments.filter((p) => PAID_STATUSES.has(p.status) && Math.round(p.value * 100) === PROMO.price_cents).length;
+  const left = Math.max(0, PROMO.months - paid);
+  if (left > 0) {
+    if (left !== b.promo_left) db().prepare("UPDATE store_billing SET promo_left = ? WHERE store_id = ?").run(left, storeId);
+    return;
+  }
+  const plan = isPlanId(b.plan) ? b.plan : PROMO.plan;
+  const cycle = cycleOf(b);
+  await asaas.updateSubscription(b.asaas_subscription_id, { value: priceOf(plan, cycle) / 100, description: describe(PLANS[plan].name, cycle), updatePendingPayments: true });
+  db().prepare("UPDATE store_billing SET promo_left = 0 WHERE store_id = ?").run(storeId);
 }
 
 /** Avisa o dono da plataforma uma única vez por pagamento recebido (só os dos últimos dias). */
@@ -169,9 +194,10 @@ export async function signupStore(input: SignupInput): Promise<{ storeId: number
     mobilePhone: input.whatsapp,
     externalReference: `loja:${slug}`,
   });
+  const promo = isPromoChoice(plan.id, input.cycle) && promoOpen();
   const subscription = await asaas.createSubscription({
     customer: customer.id,
-    value: priceOf(plan.id, input.cycle) / 100,
+    value: (promo ? PROMO.price_cents : priceOf(plan.id, input.cycle)) / 100,
     nextDueDate: trialEnds,
     cycle: asaasCycle(input.cycle),
     description: describe(plan.name, input.cycle, input.store_name),
@@ -195,6 +221,7 @@ export async function signupStore(input: SignupInput): Promise<{ storeId: number
         asaas_subscription_id: subscription.id,
       },
     });
+    if (promo) db().prepare("UPDATE store_billing SET promo = 1, promo_left = ? WHERE store_id = ?").run(PROMO.months, created.storeId);
     await refreshBilling(created.storeId, 0);
     return created;
   } catch (e) {
@@ -214,9 +241,12 @@ export async function changePlan(storeId: number, plan: PlanId, cycle?: Cycle) {
     const { n } = db().prepare("SELECT COUNT(*) AS n FROM products WHERE store_id = ?").get(storeId) as { n: number };
     if (n > max) throw new HttpError(409, `O plano ${PLANS[plan].name} permite até ${max} produtos e sua loja tem ${n}. Exclua alguns antes de mudar.`);
   }
+  // trocar de plano ou de ciclo encerra a promoção
+  const keepPromo = !!b.promo_left && isPromoChoice(plan, nextCycle);
+  if (b.promo_left && !keepPromo) db().prepare("UPDATE store_billing SET promo_left = 0 WHERE store_id = ?").run(storeId);
   if (b.mode === "asaas" && b.asaas_subscription_id && !b.canceled_at) {
     await asaas.updateSubscription(b.asaas_subscription_id, {
-      value: priceOf(plan, nextCycle) / 100,
+      value: (keepPromo ? PROMO.price_cents : priceOf(plan, nextCycle)) / 100,
       cycle: asaasCycle(nextCycle),
       description: describe(PLANS[plan].name, nextCycle),
       updatePendingPayments: true,
@@ -251,6 +281,7 @@ export async function reactivateSubscription(storeId: number, storeName: string)
     externalReference: `loja-id:${storeId}`,
   });
   upsertBilling(storeId, { asaas_subscription_id: sub.id, canceled_at: null });
+  db().prepare("UPDATE store_billing SET promo_left = 0 WHERE store_id = ?").run(storeId);
   return refreshBilling(storeId, 0);
 }
 

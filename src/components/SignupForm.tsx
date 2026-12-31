@@ -5,10 +5,10 @@ import { useEffect, useState } from "react";
 import { slugifyClient } from "@/components/admin/slug";
 import { formatCpfCnpj, isValidCpfCnpj } from "@/lib/cpf";
 import { money, onlyDigits } from "@/lib/format";
-import { annualPerMonth, annualSavings, PLANS, priceOf, type Cycle, type PlanId } from "@/lib/plans";
+import { annualPerMonth, annualSavings, isPromoChoice, PLANS, priceOf, PROMO, type Cycle, type PlanId } from "@/lib/plans";
 import { publicHost } from "@/lib/public-url";
 
-export function SignupForm({ initialPlan, initialCycle = "monthly", trialDays, firstDue }: { initialPlan: PlanId; initialCycle?: Cycle; trialDays: number; firstDue: string }) {
+export function SignupForm({ initialPlan, initialCycle = "monthly", trialDays, firstDue, promo = false }: { initialPlan: PlanId; initialCycle?: Cycle; trialDays: number; firstDue: string; promo?: boolean }) {
   const [plan, setPlan] = useState<PlanId>(initialPlan);
   const [cycle, setCycle] = useState<Cycle>(initialCycle);
   const [f, setF] = useState({ store_name: "", slug: "", whatsapp: "", owner_name: "", cpf_cnpj: "", email: "", password: "" });
@@ -77,8 +77,13 @@ export function SignupForm({ initialPlan, initialCycle = "monthly", trialDays, f
                   <span className="flex items-center justify-between font-bold">
                     {p.name} {on && <Check className="size-5 text-orange-600" />}
                   </span>
+                  {promo && isPromoChoice(id, cycle) && (
+                    <span className="block text-xs font-bold text-orange-700">
+                      🎁 Promoção: <s className="font-medium text-stone-400">{money(priceOf(id, cycle))}</s> nos {PROMO.months} primeiros meses
+                    </span>
+                  )}
                   <span className="block text-xl font-extrabold">
-                    {money(priceOf(id, cycle))}
+                    {money(promo && isPromoChoice(id, cycle) ? PROMO.price_cents : priceOf(id, cycle))}
                     <span className="text-sm font-medium text-stone-500">{cycle === "yearly" ? "/ano" : "/mês"}</span>
                   </span>
                   {cycle === "yearly" && (
@@ -157,10 +162,15 @@ export function SignupForm({ initialPlan, initialCycle = "monthly", trialDays, f
           <div className="flex justify-between text-sm">
             <span>Plano {selected.name}</span>
             <span className="font-semibold">
-              {money(priceOf(plan, cycle))}
+              {money(promo && isPromoChoice(plan, cycle) ? PROMO.price_cents : priceOf(plan, cycle))}
               {cycle === "yearly" ? "/ano" : "/mês"}
             </span>
           </div>
+          {promo && isPromoChoice(plan, cycle) && (
+            <p className="rounded-xl bg-orange-50 p-3 text-sm text-orange-900">
+              🎁 <strong>Promoção de lançamento:</strong> {money(PROMO.price_cents)}/mês nas {PROMO.months} primeiras mensalidades. Depois, {money(priceOf(plan, cycle))}/mês.
+            </p>
+          )}
           {trialDays > 0 && (
             <div className="rounded-xl bg-emerald-50 p-3 text-sm text-emerald-900">
               <strong>{trialDays} dias grátis.</strong> {cycle === "yearly" ? "O pagamento anual vence em" : "A primeira mensalidade vence em"} {firstDue}. Você recebe o link de pagamento por e-mail e no painel.
