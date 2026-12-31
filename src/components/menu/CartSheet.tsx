@@ -293,6 +293,30 @@ function Checkout({
         <input className="pfield" placeholder="WhatsApp / telefone com DDD" value={c.phone} onChange={set("phone")} inputMode="tel" autoComplete="tel" maxLength={20} />
       </section>
 
+      {fulfillment === "delivery" && (
+        <section className="space-y-3">
+          <h3 className="font-bold">Endereço de entrega</h3>
+          {store.delivery_zones.length > 0 ? (
+            <select className="pfield" value={c.zone_id} onChange={set("zone_id")}>
+              <option value="">Selecione seu bairro</option>
+              {store.delivery_zones.map((z) => (
+                <option key={z.id} value={z.id}>
+                  {z.name} — {z.fee_cents ? money(z.fee_cents) : "grátis"}
+                </option>
+              ))}
+            </select>
+          ) : (
+            <input className="pfield" placeholder="Bairro" value={c.neighborhood} onChange={set("neighborhood")} maxLength={80} />
+          )}
+          <div className="grid grid-cols-[1fr_6.5rem] gap-2">
+            <input className="pfield" placeholder="Rua / avenida" value={c.street} onChange={set("street")} autoComplete="address-line1" maxLength={120} />
+            <input className="pfield" placeholder="Número" value={c.number} onChange={set("number")} maxLength={20} />
+          </div>
+          <input className="pfield" placeholder="Complemento (apto, bloco…)" value={c.complement} onChange={set("complement")} maxLength={80} />
+          {store.delivery_info && <p className="rounded-lg bg-stone-50 p-3 text-sm text-stone-600">{store.delivery_info}</p>}
+        </section>
+      )}
+
       {store.delivery_enabled && store.pickup_enabled && (
         <section className="space-y-3">
           <h3 className="font-bold">Como quer receber?</h3>
@@ -318,30 +342,7 @@ function Checkout({
         </section>
       )}
 
-      {fulfillment === "delivery" ? (
-        <section className="space-y-3">
-          <h3 className="font-bold">Endereço de entrega</h3>
-          {store.delivery_zones.length > 0 ? (
-            <select className="pfield" value={c.zone_id} onChange={set("zone_id")}>
-              <option value="">Selecione seu bairro</option>
-              {store.delivery_zones.map((z) => (
-                <option key={z.id} value={z.id}>
-                  {z.name} — {z.fee_cents ? money(z.fee_cents) : "grátis"}
-                </option>
-              ))}
-            </select>
-          ) : (
-            <input className="pfield" placeholder="Bairro" value={c.neighborhood} onChange={set("neighborhood")} maxLength={80} />
-          )}
-          <div className="grid grid-cols-[1fr_6.5rem] gap-2">
-            <input className="pfield" placeholder="Rua / avenida" value={c.street} onChange={set("street")} autoComplete="address-line1" maxLength={120} />
-            <input className="pfield" placeholder="Número" value={c.number} onChange={set("number")} maxLength={20} />
-          </div>
-          <input className="pfield" placeholder="Complemento (apto, bloco…)" value={c.complement} onChange={set("complement")} maxLength={80} />
-          <input className="pfield" placeholder="Ponto de referência" value={c.reference} onChange={set("reference")} maxLength={120} />
-          {store.delivery_info && <p className="rounded-lg bg-stone-50 p-3 text-sm text-stone-600">{store.delivery_info}</p>}
-        </section>
-      ) : (
+      {fulfillment === "pickup" && (
         <section className="rounded-xl bg-stone-50 p-4 text-sm">
           <p className="font-bold">Retirada no local</p>
           <p className="mt-1 text-stone-600">
@@ -353,6 +354,7 @@ function Checkout({
               <Clock className="size-3.5" /> Pronto em {store.pickup_time}
             </p>
           )}
+
         </section>
       )}
 

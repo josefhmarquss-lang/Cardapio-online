@@ -21,7 +21,12 @@ export async function generateMetadata(props: PageProps<"/[slug]">): Promise<Met
   return {
     title: `${store.name} — Cardápio online`,
     description: store.tagline || `Veja o cardápio e faça seu pedido na ${store.name}.`,
-    openGraph: { title: store.name, description: store.tagline, images: image ? [image] : undefined },
+    openGraph: {
+      title: store.name,
+      description: store.tagline || `Veja o cardápio e faça seu pedido na ${store.name}.`,
+      siteName: store.name,
+      images: image ? [image] : undefined,
+    },
     icons: store.logo_url ? { icon: store.logo_url } : undefined,
   };
 }
