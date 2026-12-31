@@ -82,6 +82,7 @@ export type AsaasPayment = {
   invoiceUrl: string;
   billingType: string;
   deleted?: boolean;
+  paymentLink?: string | null;
 };
 
 export const PAID_STATUSES = new Set(["RECEIVED", "CONFIRMED", "RECEIVED_IN_CASH"]);
@@ -110,6 +111,18 @@ export const asaas = {
 
   subscriptionPayments: (id: string) =>
     call<{ data: AsaasPayment[] }>("GET", `/subscriptions/${encodeURIComponent(id)}/payments?limit=50`),
+
+  /** Link de pagamento recorrente: o cliente informa nome e CPF/CNPJ na própria página do Asaas. */
+  createPaymentLink: (l: { name: string; description: string; value: number; subscriptionCycle: "MONTHLY" | "YEARLY"; externalReference: string }) =>
+    call<{ id: string; url: string }>("POST", "/paymentLinks", {
+      ...l,
+      billingType: "UNDEFINED",
+      chargeType: "RECURRENT",
+      dueDateLimitDays: 3,
+      notificationEnabled: true,
+    }),
+
+  deletePaymentLink: (id: string) => call<{ deleted: boolean }>("DELETE", `/paymentLinks/${encodeURIComponent(id)}`),
 
   getPayment: (id: string) => call<AsaasPayment>("GET", `/payments/${encodeURIComponent(id)}`),
 };

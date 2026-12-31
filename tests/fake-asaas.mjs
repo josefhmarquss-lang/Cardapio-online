@@ -5,7 +5,7 @@
 import http from "node:http";
 
 export function startFakeAsaas({ port = 3999, apiKey = "fake-key", webhookUrl, webhookToken } = {}) {
-  const state = { customers: [], subscriptions: [], payments: [], requests: [] };
+  const state = { customers: [], subscriptions: [], payments: [], links: [], requests: [] };
   let seq = 1;
   const id = (p) => `${p}_${String(seq++).padStart(6, "0")}`;
   const addMonth = (ymd) => {
@@ -28,6 +28,7 @@ export function startFakeAsaas({ port = 3999, apiKey = "fake-key", webhookUrl, w
       invoiceUrl: `http://localhost:${port}/i/${seq}`,
       billingType: sub.billingType,
       deleted: false,
+      paymentLink: sub.paymentLink ?? null,
     };
     state.payments.push(p);
     return p;
@@ -67,6 +68,25 @@ export function startFakeAsaas({ port = 3999, apiKey = "fake-key", webhookUrl, w
       await notify("PAYMENT_RECEIVED", p);
       return send(res, 200, p);
     }
+    // o cliente abre o link de pagamento, informa nome e CPF e paga a primeira cobrança
+    if (req.method === "POST" && (m = path.match(/^\/__link\/(.+)$/))) {
+      const l = state.links.find((x) => x.id === m[1] && !x.deleted);
+      if (!l) return err(res, 404, "link não encontrado");
+      const c = { id: id("cus"), name: body.name || "Cliente", cpfCnpj: body.cpfCnpj || "11144477735" };
+      state.customers.push(c);
+      const today = new Date().toISOString().slice(0, 10);
+      const s = { id: id("sub"), status: "ACTIVE", deleted: false, customer: c.id, value: l.value, cycle: l.subscriptionCycle, billingType: "PIX", description: l.name, paymentLink: l.id, nextDueDate: today };
+      state.subscriptions.push(s);
+      const p = newPayment(s, today);
+      await notify("PAYMENT_CREATED", p);
+      if (body.pay !== false) {
+        p.status = "RECEIVED";
+        p.paymentDate = p.clientPaymentDate = today;
+        newPayment(s, l.subscriptionCycle === "YEARLY" ? today.replace(/^(\d{4})/, (y) => String(+y + 1)) : addMonth(today));
+        await notify("PAYMENT_RECEIVED", p);
+      }
+      return send(res, 200, { subscription: s, payment: p });
+    }
     if (req.method === "POST" && (m = path.match(/^\/__set\/(.+)$/))) {
       const p = state.payments.find((x) => x.id === m[1]);
       if (!p) return err(res, 404, "not found");
@@ -83,6 +103,18 @@ export function startFakeAsaas({ port = 3999, apiKey = "fake-key", webhookUrl, w
       const c = { id: id("cus"), ...body };
       state.customers.push(c);
       return send(res, 200, c);
+    }
+    if (req.method === "POST" && path === "/v3/paymentLinks") {
+      if (body.chargeType !== "RECURRENT" || !body.subscriptionCycle || !body.value) return err(res, 400, "link inválido");
+      const l = { id: id("lnk"), url: `http://localhost:${port}/c/${seq}`, deleted: false, ...body };
+      state.links.push(l);
+      return send(res, 200, l);
+    }
+    if (req.method === "DELETE" && (m = path.match(/^\/v3\/paymentLinks\/([^/]+)$/))) {
+      const l = state.links.find((x) => x.id === m[1]);
+      if (!l) return err(res, 404, "not found");
+      l.deleted = true;
+      return send(res, 200, { deleted: true, id: l.id });
     }
     if (req.method === "POST" && path === "/v3/subscriptions") {
       if (!state.customers.find((c) => c.id === body.customer)) return err(res, 400, "Cliente inexistente.");

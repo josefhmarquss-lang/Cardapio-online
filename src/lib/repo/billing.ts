@@ -4,6 +4,7 @@ import { asaas, asaasConfigured, OPEN_STATUSES, PAID_STATUSES, type AsaasPayment
 import { addDays, addMonths, billingState, maxYmd, todayYmd, type BillingInfo } from "../billing-state";
 import { db } from "../db";
 import { HttpError } from "../errors";
+import { money } from "../format";
 import { isCycle, isPlanId, isPromoChoice, monthsCoveredBy, PLANS, priceOf, PROMO, TRIAL_DAYS, type Cycle, type PlanId } from "../plans";
 import { checkAvailability, createStoreWithOwner } from "./platform";
 
@@ -25,6 +26,9 @@ export type BillingRow = BillingInfo & {
   synced_at: string | null;
   promo?: number;
   promo_left?: number;
+  payment_link_id?: string | null;
+  payment_link_url?: string | null;
+  payment_link_key?: string | null;
 };
 
 type Raw = Record<string, unknown>;
@@ -247,19 +251,63 @@ export async function signupStore(input: SignupInput): Promise<{ storeId: number
   }
 }
 
-/** Loja em cobrança manual (cadastrada pela plataforma) que decide assinar sozinha pelo painel. */
-export async function subscribeFromManual(storeId: number, cpfCnpj: string, plan: PlanId, cycle: Cycle) {
+/**
+ * O dono toca em "Assinar agora" e vai para um link de pagamento do Asaas, onde informa
+ * nome, CPF/CNPJ e a forma de pagamento. O painel não pede CPF. Quando o primeiro pagamento
+ * chega (aviso do Asaas), a assinatura criada pelo link é ligada à loja (attachFromPaymentLink).
+ * Lojas em cobrança manual continuam manuais até pagarem.
+ */
+export async function startCheckout(storeId: number, choice: { plan?: PlanId; cycle?: Cycle } = {}): Promise<string> {
   if (!asaasConfigured()) throw new HttpError(503, "Pagamento indisponível no momento. Fale com a gente pelo WhatsApp.");
   const b = getBilling(storeId);
-  if (b.mode !== "manual") throw new HttpError(400, "Sua loja já usa a cobrança automática.");
-  // continua funcionando hoje; a primeira mensalidade vence hoje (com os dias de tolerância normais)
-  upsertBilling(storeId, { mode: "asaas", plan, cycle, trial_ends_at: null, paid_until: todayYmd(), canceled_at: null });
-  try {
-    return await activateSubscription(storeId, cpfCnpj);
-  } catch (e) {
-    upsertBilling(storeId, { mode: "manual", trial_ends_at: b.trial_ends_at ?? null, paid_until: b.paid_until ?? null });
-    throw e;
-  }
+  if (b.mode === "asaas" && b.asaas_subscription_id && !b.canceled_at) throw new HttpError(400, "A assinatura já está ativa.");
+  const store = db().prepare("SELECT name, slug FROM stores WHERE id = ?").get(storeId) as { name: string; slug: string };
+  const plan = PLANS[b.mode === "manual" && choice.plan ? choice.plan : isPlanId(b.plan) ? b.plan : "essencial"];
+  const cycle: Cycle = b.mode === "manual" && choice.cycle ? choice.cycle : cycleOf(b);
+  const promo = isPromoChoice(plan.id, cycle) && !b.promo && promoOpen();
+  const cents = promo ? PROMO.price_cents : priceOf(plan.id, cycle);
+  const key = `${plan.id}:${cycle}:${cents}`;
+  if (b.payment_link_url && b.payment_link_key === key) return b.payment_link_url;
+  if (b.payment_link_id) await asaas.deletePaymentLink(b.payment_link_id).catch(() => {});
+  const link = await asaas.createPaymentLink({
+    name: describe(plan.name, cycle, store.name).slice(0, 100),
+    description: promo ? `${money(cents)}/mês nos ${PROMO.months} primeiros meses, depois ${money(priceOf(plan.id, cycle))}/mês.` : describe(plan.name, cycle),
+    value: cents / 100,
+    subscriptionCycle: asaasCycle(cycle),
+    externalReference: `loja:${store.slug}`,
+  });
+  upsertBilling(storeId, { payment_link_id: link.id, payment_link_url: link.url, payment_link_key: key });
+  return link.url;
+}
+
+/** Liga à loja a assinatura que o Asaas criou quando o cliente pagou pelo link. */
+async function attachFromPaymentLink(paymentId: string) {
+  const p = await asaas.getPayment(paymentId); // consulta o Asaas: o conteúdo do aviso não é confiável
+  if (!p.paymentLink || !p.subscription) return;
+  const row = db().prepare("SELECT store_id FROM store_billing WHERE payment_link_id = ?").get(p.paymentLink) as { store_id: number } | undefined;
+  if (!row) return;
+  const b = getBilling(row.store_id);
+  if (b.asaas_subscription_id && !b.canceled_at) return;
+  const [planId, cycleKey, centsKey] = String(b.payment_link_key || "").split(":");
+  const plan: PlanId = isPlanId(planId) ? planId : "essencial";
+  const cycle: Cycle = isCycle(cycleKey) ? cycleKey : "monthly";
+  upsertBilling(row.store_id, {
+    mode: "asaas",
+    plan,
+    cycle,
+    asaas_customer_id: p.customer,
+    asaas_subscription_id: p.subscription,
+    canceled_at: null,
+    // loja que era manual: segue funcionando enquanto o primeiro pagamento compensa
+    ...(b.mode === "manual" ? { trial_ends_at: null, paid_until: maxYmd(b.paid_until, todayYmd()) } : {}),
+    payment_link_id: null,
+    payment_link_url: null,
+    payment_link_key: null,
+  });
+  if (Number(centsKey) === PROMO.price_cents && isPromoChoice(plan, cycle) && !b.promo)
+    db().prepare("UPDATE store_billing SET promo = 1, promo_left = ? WHERE store_id = ?").run(PROMO.months, row.store_id);
+  await asaas.deletePaymentLink(p.paymentLink).catch(() => {}); // o link não cria uma segunda assinatura
+  await syncBilling(row.store_id);
 }
 
 /** Ativa a cobrança de uma loja cadastrada sem CPF/CNPJ (cria cliente e assinatura no Asaas). */
@@ -371,7 +419,10 @@ function upsertBilling(storeId: number, patch: Partial<Record<string, string | n
   const d = db();
   d.prepare("INSERT OR IGNORE INTO store_billing (store_id) VALUES (?)").run(storeId);
   const keys = Object.keys(patch).filter((k) =>
-    ["mode", "plan", "cycle", "trial_ends_at", "paid_until", "asaas_customer_id", "asaas_subscription_id", "canceled_at", "open_payment"].includes(k),
+    [
+      "mode", "plan", "cycle", "trial_ends_at", "paid_until", "asaas_customer_id", "asaas_subscription_id", "canceled_at", "open_payment",
+      "payment_link_id", "payment_link_url", "payment_link_key",
+    ].includes(k),
   );
   if (!keys.length) return;
   d.prepare(
@@ -382,11 +433,13 @@ function upsertBilling(storeId: number, patch: Partial<Record<string, string | n
 // ---------------- avisos do Asaas (webhook) ----------------
 
 /** O conteúdo do aviso não é confiável: só usamos o ID da assinatura e consultamos o Asaas. */
-export async function handleAsaasEvent(body: { event?: string; payment?: { subscription?: string } }) {
+export async function handleAsaasEvent(body: { event?: string; payment?: { id?: string; subscription?: string; paymentLink?: string | null } }) {
   const subId = body.payment?.subscription;
   if (!subId) return;
   const row = db().prepare("SELECT store_id FROM store_billing WHERE asaas_subscription_id = ?").get(subId) as { store_id: number } | undefined;
-  if (row) await syncBilling(row.store_id);
+  if (row) return syncBilling(row.store_id);
+  // assinatura nova, criada por um link de pagamento de uma loja
+  if (body.payment?.id && body.payment.paymentLink) await attachFromPaymentLink(String(body.payment.id));
 }
 
 /**

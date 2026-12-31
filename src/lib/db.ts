@@ -28,6 +28,9 @@ function migrate(db: Database.Database) {
   if (!has("store_billing", "cycle")) db.exec("ALTER TABLE store_billing ADD COLUMN cycle TEXT NOT NULL DEFAULT 'monthly'");
   if (!has("store_billing", "promo")) db.exec("ALTER TABLE store_billing ADD COLUMN promo INTEGER NOT NULL DEFAULT 0");
   if (!has("store_billing", "promo_left")) db.exec("ALTER TABLE store_billing ADD COLUMN promo_left INTEGER NOT NULL DEFAULT 0");
+  if (!has("store_billing", "payment_link_id")) db.exec("ALTER TABLE store_billing ADD COLUMN payment_link_id TEXT");
+  if (!has("store_billing", "payment_link_url")) db.exec("ALTER TABLE store_billing ADD COLUMN payment_link_url TEXT");
+  if (!has("store_billing", "payment_link_key")) db.exec("ALTER TABLE store_billing ADD COLUMN payment_link_key TEXT");
 }
 
 /** Conexão única (reaproveitada entre hot-reloads em desenvolvimento). */

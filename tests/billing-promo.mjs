@@ -41,9 +41,15 @@ try {
   await p.waitForURL(/\/admin/, { timeout: 20000 });
   check(fake.state.subscriptions.length === subsBefore, "cadastro sem CPF não cria cobrança ainda");
   await p.goto(BASE + "/admin/assinatura", { waitUntil: "networkidle" });
-  await p.locator("input[placeholder='000.000.000-00']").fill("11144477735");
-  await p.getByRole("button", { name: "Ativar assinatura" }).click();
-  await p.getByText("Assinatura ativada").waitFor({ timeout: 15000 });
+  check((await p.locator("input[placeholder='000.000.000-00']").count()) === 0, "painel não pede CPF");
+  await p.getByRole("button", { name: "Assinar agora" }).click();
+  await p.waitForURL(/localhost:3999\/c\//, { timeout: 15000 });
+  const link = fake.state.links.at(-1);
+  check(!!link && link.chargeType === "RECURRENT", `foi para o link de pagamento do Asaas (${link?.subscriptionCycle} R$ ${link?.value})`);
+  // o cliente informa o CPF na página do Asaas; a primeira cobrança é criada (ainda não paga)
+  await fetch(`http://localhost:3999/__link/${link.id}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ cpfCnpj: "11144477735", pay: false }) });
+  await new Promise((r) => setTimeout(r, 1500));
+  check(link.deleted === true, "link desativado depois de usado");
   const sub = fake.state.subscriptions.at(-1);
   check(sub.value === 39.9 && sub.cycle === "MONTHLY", `assinatura criada a R$ ${sub.value} (${sub.cycle})`);
   const row = db.prepare("SELECT b.* FROM store_billing b JOIN stores s ON s.id = b.store_id WHERE s.slug = ?").get(`pizzapromo${uniq}`);
