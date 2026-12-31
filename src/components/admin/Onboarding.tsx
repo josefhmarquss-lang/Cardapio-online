@@ -3,7 +3,7 @@
 import { Check, Copy } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { publicOrigin } from "@/lib/public-url";
+import { storeUrl } from "@/lib/public-url";
 
 export type OnboardingSteps = { logo: boolean; info: boolean; products: boolean; payment: boolean; slug: string };
 
@@ -11,7 +11,7 @@ export type OnboardingSteps = { logo: boolean; info: boolean; products: boolean;
 export function Onboarding({ steps }: { steps: OnboardingSteps }) {
   const [url, setUrl] = useState(`/${steps.slug}`);
   const [copied, setCopied] = useState(false);
-  useEffect(() => setUrl(`${publicOrigin()}/${steps.slug}`), [steps.slug]);
+  useEffect(() => setUrl(storeUrl(steps.slug)), [steps.slug]);
 
   const items = [
     { done: steps.logo, href: "/admin/aparencia", title: "Coloque o logo, o banner e as cores" },

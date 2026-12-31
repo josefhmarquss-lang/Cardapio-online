@@ -8,7 +8,7 @@ import { api } from "../api";
 import { slugifyClient } from "../slug";
 import { PageHeader, SaveBar, Section, Toggle, useToast } from "../ui";
 import { useStoreForm } from "./useStoreForm";
-import { publicOrigin } from "@/lib/public-url";
+import { publicOrigin, storeUrl } from "@/lib/public-url";
 
 const FIELDS = [
   "name",
@@ -41,7 +41,8 @@ export function StoreInfoForm({ store }: { store: Store }) {
   const [draftSlug, setDraftSlug] = useState(store.slug);
   const [savingSlug, setSavingSlug] = useState(false);
   const host = origin.replace(/^https?:\/\//, "");
-  const url = `${origin}/${slug}`;
+  const url = origin ? storeUrl(slug) : `/${slug}`;
+  const sub = url.startsWith("http") && !url.endsWith(`/${slug}`);
 
   async function saveSlug() {
     setSavingSlug(true);
@@ -80,7 +81,7 @@ export function StoreInfoForm({ store }: { store: Store }) {
           {editingSlug ? (
             <div className="space-y-2">
               <div className="flex items-center overflow-hidden rounded-xl border border-stone-300 bg-white focus-within:border-orange-500 focus-within:ring-2 focus-within:ring-orange-500/20">
-                <span className="shrink-0 bg-stone-50 py-2.5 pl-3 pr-1 text-sm text-stone-500">{host}/</span>
+                {!sub && <span className="shrink-0 bg-stone-50 py-2.5 pl-3 pr-1 text-sm text-stone-500">{host}/</span>}
                 <input
                   className="min-w-0 flex-1 py-2.5 pr-3 text-sm font-semibold outline-none"
                   value={draftSlug}
@@ -90,6 +91,7 @@ export function StoreInfoForm({ store }: { store: Store }) {
                   onKeyDown={(e) => e.key === "Enter" && (e.preventDefault(), saveSlug())}
                   aria-label="Novo link"
                 />
+                {sub && <span className="shrink-0 bg-stone-50 py-2.5 pl-1 pr-3 text-sm text-stone-500">.{host}</span>}
               </div>
               <p className="text-xs text-stone-500">Só letras e números, sem espaço. O link antigo continua funcionando e leva para o novo.</p>
               <div className="flex gap-2">
@@ -111,8 +113,17 @@ export function StoreInfoForm({ store }: { store: Store }) {
           ) : (
           <div className="flex flex-col gap-2 sm:flex-row">
             <div className="field flex items-center truncate text-sm">
-              <span className="text-stone-500">{host}/</span>
-              <strong className="text-stone-900">{slug}</strong>
+              {sub ? (
+                <>
+                  <strong className="text-stone-900">{slug}</strong>
+                  <span className="text-stone-500">.{host}</span>
+                </>
+              ) : (
+                <>
+                  <span className="text-stone-500">{host}/</span>
+                  <strong className="text-stone-900">{slug}</strong>
+                </>
+              )}
             </div>
             <div className="flex gap-2">
               <button
