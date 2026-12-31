@@ -20,7 +20,7 @@ export async function generateMetadata(props: PageProps<"/[slug]">): Promise<Met
   if (!store || !store.is_active) return { title: "Cardápio não encontrado" };
   const image = store.banner_url || store.logo_url || undefined;
   return {
-    title: `${store.name} — Cardápio online`,
+    title: { absolute: store.name },
     description: store.tagline || `Veja o cardápio e faça seu pedido na ${store.name}.`,
     openGraph: {
       title: store.name,
