@@ -6,7 +6,7 @@ import { useState } from "react";
 import { BRAND } from "@/lib/brand";
 import { formatYmd, type BillingState } from "@/lib/billing-state";
 import { money, whatsappNumber } from "@/lib/format";
-import { annualPerMonth, annualSavings, isPlanId, PLANS, priceOf, PROMO, type Cycle, type PlanId } from "@/lib/plans";
+import { annualPerMonth, annualSavings, isPlanId, isPromoChoice as isPromoChoiceUi, PLANS, priceOf, PROMO, type Cycle, type PlanId } from "@/lib/plans";
 import { CycleToggle } from "@/components/SignupForm";
 import { api } from "./api";
 import { PageHeader, Section, useToast } from "./ui";
@@ -24,6 +24,7 @@ type Billing = {
   promo_left?: number;
   asaas_subscription_id?: string | null;
   payment_link_url?: string | null;
+  promo?: number;
 };
 
 const PAYMENT_STATUS: Record<string, { label: string; cls: string }> = {
@@ -35,7 +36,19 @@ const PAYMENT_STATUS: Record<string, { label: string; cls: string }> = {
   REFUNDED: { label: "Estornada", cls: "bg-stone-200 text-stone-700" },
 };
 
-export function BillingPanel({ initial, initialState, productCount, promoOpen = false }: { initial: Billing; initialState: BillingState; productCount: number; promoOpen?: boolean }) {
+export function BillingPanel({
+  initial,
+  initialState,
+  productCount,
+  promoOpen = false,
+  provider = "asaas",
+}: {
+  initial: Billing;
+  initialState: BillingState;
+  productCount: number;
+  promoOpen?: boolean;
+  provider?: "asaas" | "mercadopago";
+}) {
   const [b, setB] = useState(initial);
   const [state, setState] = useState(initialState);
   const [busy, setBusy] = useState<string | null>(null);
@@ -87,7 +100,7 @@ export function BillingPanel({ initial, initialState, productCount, promoOpen = 
             </a>
           )}
         </Section>
-        <Section title="Assinar pelo painel" description="Escolha o plano. Você vai para a página segura do Asaas, onde informa seu CPF ou CNPJ e paga por Pix, boleto ou cartão.">
+        <Section title="Assinar pelo painel" description={`Escolha o plano. Você vai para a página segura do ${provider === "mercadopago" ? "Mercado Pago" : "Asaas"} e paga por Pix, boleto ou cartão.`}>
           <form
             className="space-y-4"
             onSubmit={(e) => {
@@ -127,6 +140,8 @@ export function BillingPanel({ initial, initialState, productCount, promoOpen = 
     );
   }
 
+  const mpStore = provider === "mercadopago" && !b.asaas_subscription_id;
+  const nextCents = isPromoChoiceUi(plan.id, curCycle) && (b.promo_left || (!b.promo && promoOpen)) ? PROMO.price_cents : priceOf(plan.id, curCycle);
   const open = b.open_payment;
   const statusBox = (() => {
     if (state.kind === "trial")
@@ -163,7 +178,28 @@ export function BillingPanel({ initial, initialState, productCount, promoOpen = 
           </div>
         </div>
 
-        {b.mode === "asaas" && !b.asaas_subscription_id && !b.canceled_at && (
+        {mpStore && (
+          <Section title="Mensalidade" description="Pague por Pix, cartão ou boleto na página segura do Mercado Pago. Cada pagamento libera mais um período.">
+            <div className="flex flex-col gap-4 rounded-xl border border-stone-200 p-4 sm:flex-row sm:items-center">
+              <div className="flex-1">
+                <p className="text-2xl font-extrabold tabular-nums">{money(nextCents)}</p>
+                <p className="text-sm text-stone-600">
+                  {b.paid_until ? (
+                    <>Pago até <strong>{formatYmd(b.paid_until)}</strong>. Pagando agora, soma mais {curCycle === "yearly" ? "1 ano" : "1 mês"}.</>
+                  ) : (
+                    <>Pagando agora, sua loja fica liberada por {curCycle === "yearly" ? "1 ano" : "1 mês"}{b.trial_ends_at ? " depois do fim do teste" : ""}.</>
+                  )}
+                </p>
+              </div>
+              <button className="btn-primary sm:w-60" disabled={!!busy} onClick={() => checkout()}>
+                {busy === "checkout" && <Loader2 className="size-4 animate-spin" />} Pagar agora <ExternalLink className="size-4" />
+              </button>
+            </div>
+            <p className="text-xs text-stone-500">Pix é confirmado em poucos minutos; boleto, em até 3 dias úteis. Sem fidelidade: se não quiser continuar, é só não pagar o próximo período.</p>
+          </Section>
+        )}
+
+        {!mpStore && b.mode === "asaas" && !b.asaas_subscription_id && !b.canceled_at && (
           <Section title="Ativar assinatura" description="Você vai para a página segura do Asaas, onde informa seu CPF ou CNPJ e paga por Pix, boleto ou cartão.">
             <button className="btn-primary" disabled={!!busy} onClick={() => checkout()}>
               {busy === "checkout" && <Loader2 className="size-4 animate-spin" />} Assinar agora
@@ -257,24 +293,26 @@ export function BillingPanel({ initial, initialState, productCount, promoOpen = 
           </Section>
         )}
 
-        <div className="text-sm">
-          {b.canceled_at ? (
-            <button className="btn-primary" disabled={!!busy} onClick={() => run("reactivate", () => api("/api/admin/billing/reactivate", "POST"), "Assinatura reativada.")}>
-              {busy === "reactivate" && <Loader2 className="size-4 animate-spin" />} Reativar assinatura
-            </button>
-          ) : (
-            <button
-              className="inline-flex items-center gap-1.5 text-stone-500 underline underline-offset-2 hover:text-red-600"
-              disabled={!!busy}
-              onClick={() => {
-                if (!window.confirm("Cancelar a assinatura? Você continua com acesso até o fim do período já pago (ou do teste grátis).")) return;
-                run("cancel", () => api("/api/admin/billing/cancel", "POST"), "Assinatura cancelada.");
-              }}
-            >
-              <XCircle className="size-4" /> Cancelar assinatura
-            </button>
-          )}
-        </div>
+        {!mpStore && (
+          <div className="text-sm">
+            {b.canceled_at ? (
+              <button className="btn-primary" disabled={!!busy} onClick={() => run("reactivate", () => api("/api/admin/billing/reactivate", "POST"), "Assinatura reativada.")}>
+                {busy === "reactivate" && <Loader2 className="size-4 animate-spin" />} Reativar assinatura
+              </button>
+            ) : (
+              <button
+                className="inline-flex items-center gap-1.5 text-stone-500 underline underline-offset-2 hover:text-red-600"
+                disabled={!!busy}
+                onClick={() => {
+                  if (!window.confirm("Cancelar a assinatura? Você continua com acesso até o fim do período já pago (ou do teste grátis).")) return;
+                  run("cancel", () => api("/api/admin/billing/cancel", "POST"), "Assinatura cancelada.");
+                }}
+              >
+                <XCircle className="size-4" /> Cancelar assinatura
+              </button>
+            )}
+          </div>
+        )}
       </div>
     </div>
   );

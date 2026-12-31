@@ -1,6 +1,8 @@
 import "server-only";
 import { notifySuper } from "../push";
 import { asaas, asaasConfigured, OPEN_STATUSES, PAID_STATUSES, type AsaasPayment } from "../asaas";
+import { BRAND } from "../brand";
+import { billingProvider, mp, mpTestMode } from "../mercadopago";
 import { addDays, addMonths, billingState, maxYmd, todayYmd, type BillingInfo } from "../billing-state";
 import { db } from "../db";
 import { HttpError } from "../errors";
@@ -258,6 +260,7 @@ export async function signupStore(input: SignupInput): Promise<{ storeId: number
  * Lojas em cobrança manual continuam manuais até pagarem.
  */
 export async function startCheckout(storeId: number, choice: { plan?: PlanId; cycle?: Cycle } = {}): Promise<string> {
+  if (billingProvider() === "mercadopago") return mpCheckout(storeId, choice);
   if (!asaasConfigured()) throw new HttpError(503, "Pagamento indisponível no momento. Fale com a gente pelo WhatsApp.");
   const b = getBilling(storeId);
   if (b.mode === "asaas" && b.asaas_subscription_id && !b.canceled_at) throw new HttpError(400, "A assinatura já está ativa.");
@@ -278,6 +281,71 @@ export async function startCheckout(storeId: number, choice: { plan?: PlanId; cy
   });
   upsertBilling(storeId, { payment_link_id: link.id, payment_link_url: link.url, payment_link_key: key });
   return link.url;
+}
+
+// ---------------- Mercado Pago (Checkout Pro, uma cobrança por mês) ----------------
+
+/** Gera a cobrança do próximo período no Mercado Pago (Pix, cartão ou boleto) e devolve o link. */
+async function mpCheckout(storeId: number, choice: { plan?: PlanId; cycle?: Cycle }): Promise<string> {
+  const b = getBilling(storeId);
+  const store = db().prepare("SELECT name FROM stores WHERE id = ?").get(storeId) as { name: string };
+  const owner = db().prepare("SELECT email FROM users WHERE store_id = ? AND role = 'owner' ORDER BY id LIMIT 1").get(storeId) as { email: string } | undefined;
+  const plan = PLANS[choice.plan ?? (isPlanId(b.plan) ? b.plan : "essencial")];
+  const cycle: Cycle = choice.cycle ?? cycleOf(b);
+  const promo = isPromoChoice(plan.id, cycle) && (b.promo ? !!b.promo_left : promoOpen());
+  const cents = promo ? PROMO.price_cents : priceOf(plan.id, cycle);
+  const pref = await mp.createPreference({
+    title: describe(plan.name, cycle, store.name).slice(0, 250),
+    unit_price: cents / 100,
+    external_reference: `loja:${storeId}:${plan.id}:${cycle}:${cents}`,
+    back_url: `${BRAND.siteUrl}/admin/assinatura`,
+    notification_url: `${BRAND.siteUrl}/api/webhooks/mercadopago`,
+    payer_email: owner?.email && !owner.email.endsWith(".local") ? owner.email : undefined,
+  });
+  return (mpTestMode() && pref.sandbox_init_point) || pref.init_point;
+}
+
+/**
+ * Aplica um pagamento aprovado do Mercado Pago. O aviso não é confiável: consultamos o
+ * pagamento na API com a nossa chave. Cada pagamento é aplicado uma única vez.
+ * Com onlyStore, só aplica se o pagamento for daquela loja (retorno da página de pagamento).
+ */
+export async function applyMpPayment(paymentId: string, onlyStore?: number): Promise<number | null> {
+  if (!/^\d{1,20}$/.test(paymentId)) return null;
+  const d = db();
+  if (d.prepare("SELECT 1 FROM mp_payments WHERE payment_id = ?").get(paymentId)) return null;
+  const p = await mp.getPayment(paymentId);
+  if (p.status !== "approved") return null;
+  const m = String(p.external_reference || "").match(/^loja:(\d+):(\w+):(\w+):(\d+)$/);
+  if (!m) return null;
+  const storeId = Number(m[1]);
+  if (onlyStore !== undefined && onlyStore !== storeId) return null;
+  if (!d.prepare("SELECT 1 FROM stores WHERE id = ?").get(storeId)) return null;
+  const plan: PlanId = isPlanId(m[2]) ? m[2] : "essencial";
+  const cycle: Cycle = isCycle(m[3]) ? m[3] : "monthly";
+  const cents = Number(m[4]);
+  if (Math.round(p.transaction_amount * 100) < cents) return null; // valor menor que o cobrado
+  const b = getBilling(storeId);
+  const today = todayYmd();
+  const from = maxYmd(b.mode === "asaas" ? b.trial_ends_at : null, b.paid_until, today)!;
+  const until = addMonths(from, cycle === "yearly" ? 12 : 1);
+  const paidDate = (p.date_approved || "").slice(0, 10) || today;
+  d.transaction(() => {
+    d.prepare("INSERT INTO mp_payments (payment_id, store_id, value_cents, paid_date, covers_until) VALUES (?, ?, ?, ?, ?)").run(paymentId, storeId, cents, paidDate, until);
+    upsertBilling(storeId, { mode: "asaas", plan, cycle, paid_until: until, canceled_at: null });
+    const promoPaid = cents === PROMO.price_cents && isPromoChoice(plan, cycle);
+    if (promoPaid && !b.promo) d.prepare("UPDATE store_billing SET promo = 1, promo_left = ? WHERE store_id = ?").run(PROMO.months - 1, storeId);
+    else if (promoPaid) d.prepare("UPDATE store_billing SET promo_left = MAX(0, promo_left - 1) WHERE store_id = ?").run(storeId);
+    else if (b.promo_left) d.prepare("UPDATE store_billing SET promo_left = 0 WHERE store_id = ?").run(storeId);
+    const hist = d.prepare("SELECT payment_id, value_cents, paid_date, covers_until FROM mp_payments WHERE store_id = ? ORDER BY created_at DESC LIMIT 24").all(storeId) as {
+      payment_id: string; value_cents: number; paid_date: string; covers_until: string;
+    }[];
+    const payments: PaymentSummary[] = hist.map((h) => ({ id: h.payment_id, value_cents: h.value_cents, status: "RECEIVED", due_date: h.paid_date, paid_date: h.paid_date, invoice_url: "" }));
+    d.prepare("UPDATE store_billing SET payments = ?, open_payment = NULL WHERE store_id = ?").run(JSON.stringify(payments), storeId);
+  })();
+  const name = (d.prepare("SELECT name FROM stores WHERE id = ?").get(storeId) as { name: string }).name;
+  void notifySuper({ title: `💰 Pagamento recebido: ${money(cents)}`, body: `${name} pagou pelo Mercado Pago.`, url: "/super/financeiro", tag: `mp-${paymentId}` });
+  return storeId;
 }
 
 /** Liga à loja a assinatura que o Asaas criou quando o cliente pagou pelo link. */

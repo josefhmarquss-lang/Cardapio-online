@@ -31,6 +31,14 @@ function migrate(db: Database.Database) {
   if (!has("store_billing", "payment_link_id")) db.exec("ALTER TABLE store_billing ADD COLUMN payment_link_id TEXT");
   if (!has("store_billing", "payment_link_url")) db.exec("ALTER TABLE store_billing ADD COLUMN payment_link_url TEXT");
   if (!has("store_billing", "payment_link_key")) db.exec("ALTER TABLE store_billing ADD COLUMN payment_link_key TEXT");
+  db.exec(`CREATE TABLE IF NOT EXISTS mp_payments (
+    payment_id TEXT PRIMARY KEY,
+    store_id INTEGER NOT NULL REFERENCES stores(id) ON DELETE CASCADE,
+    value_cents INTEGER NOT NULL,
+    paid_date TEXT NOT NULL,
+    covers_until TEXT NOT NULL,
+    created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
+  )`);
 }
 
 /** Conexão única (reaproveitada entre hot-reloads em desenvolvimento). */

@@ -388,7 +388,11 @@ function BillingBanner({ billing, path }: { billing: { state: BillingState; canc
   return (
     <div className={`flex flex-wrap items-center justify-center gap-x-3 gap-y-1 border-b px-4 py-2.5 text-center text-sm ${tone}`}>
       <span>{text}</span>
-      {billing.payUrl && s.kind !== "trial" ? (
+      {billing.payUrl && s.kind !== "trial" && billing.payUrl.startsWith("/") ? (
+        <Link href={billing.payUrl} className="font-bold underline underline-offset-2">
+          Pagar agora
+        </Link>
+      ) : billing.payUrl && s.kind !== "trial" ? (
         <a href={billing.payUrl} target="_blank" rel="noopener noreferrer" className="font-bold underline underline-offset-2">
           Pagar agora
         </a>
