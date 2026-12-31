@@ -236,7 +236,6 @@ function Checkout({
 
   const valid = useMemo(() => {
     if (c.name.trim().length < 2) return "Informe seu nome.";
-    if (onlyDigits(c.phone).length < 10) return "Informe um telefone com DDD.";
     if (fulfillment === "delivery") {
       if (store.delivery_zones.length && !zone) return "Selecione seu bairro.";
       if (!store.delivery_zones.length && !c.neighborhood.trim()) return "Informe seu bairro.";
@@ -290,7 +289,6 @@ function Checkout({
       <section className="space-y-3">
         <h3 className="font-bold">Seus dados</h3>
         <input className="pfield" placeholder="Seu nome" value={c.name} onChange={set("name")} autoComplete="name" maxLength={80} />
-        <input className="pfield" placeholder="WhatsApp / telefone com DDD" value={c.phone} onChange={set("phone")} inputMode="tel" autoComplete="tel" maxLength={20} />
       </section>
 
       {store.delivery_enabled && store.pickup_enabled && (
