@@ -90,20 +90,34 @@ try {
   await own.request.post(BASE + "/api/auth/login", { data: { email: `ana-${uniq}@exemplo.com`, password: "senha12345" } });
   const q = await own.newPage();
   await q.goto(BASE + "/admin/assinatura", { waitUntil: "networkidle" });
-  await q.getByRole("button", { name: "Assinar agora" }).click();
+  check((await q.getByText("Assinar pelo painel").count()) === 0 && (await q.getByRole("button", { name: /Assinar agora|Pagar agora/ }).count()) === 0, "dono de loja manual não consegue passar para automática");
+  const anaId = db.prepare("SELECT id FROM stores WHERE name = ?").get(`Doces MP ${uniq}`).id;
+  // o administrador liga a cobrança automática; vencimento no mesmo dia do primeiro pagamento
+  const today = new Date(Date.now() - 3 * 3600_000).toISOString().slice(0, 10);
+  const first = (() => { const d = new Date(`${today}T12:00:00Z`); d.setUTCMonth(d.getUTCMonth() - 1); d.setUTCDate(d.getUTCDate() + 2); return d.toISOString().slice(0, 10); })();
+  const own2 = await b.newContext();
+  const deny = await (await own2.request.post(BASE + "/api/auth/login", { data: { email: `ana-${uniq}@exemplo.com`, password: "senha12345" } }), own2.request.patch(BASE + `/api/super/stores/${anaId}`, { data: { billing_mode: "automatic", first_payment_date: first } }));
+  check(deny.status() === 401 || deny.status() === 403, `dono não pode usar a rota do administrador (${deny.status()})`);
+  const sw = await sup.request.patch(BASE + `/api/super/stores/${anaId}`, { data: { billing_mode: "automatic", first_payment_date: first } });
+  const swj = await sw.json();
+  check(sw.ok() && swj.billing.mode === "asaas" && swj.billing.paid_until === addMonth(first), `admin passou para automática: vence ${swj.billing?.paid_until} (1º pagamento ${first})`);
+  await q.goto(BASE + "/admin/produtos", { waitUntil: "networkidle" });
+  const banner = await q.locator("span", { hasText: "vence" }).last().innerText().catch(() => "");
+  console.log("  aviso:", banner);
+  check(/Pague hoje/.test(banner) && /39,90|59,90/.test(banner), "aviso 3 dias antes com 'Pague hoje'");
+  await q.screenshot({ path: process.env.SHOT || "/tmp/mp.png" });
+  await q.getByRole("link", { name: "Pagar agora" }).click();
+  await q.waitForURL(/\/admin\/assinatura/);
+  await q.getByRole("button", { name: /Pagar agora/ }).click();
   await q.waitForURL(/localhost:3998\/sandbox\//, { timeout: 15000 });
   const pref3 = mp.state.preferences.at(-1);
-  // tenta aplicar o pagamento da loja de Ana pelo retorno da loja do João: não pode
   const pay3 = await (await fetch(`http://localhost:3998/__pay/${pref3.id}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ notify: false }) })).json();
+  // o retorno da loja do João não aplica o pagamento da Ana
   await p.goto(BASE + `/admin/assinatura?payment_id=${pay3.id}`, { waitUntil: "networkidle" });
-  const ana = db.prepare("SELECT b.* FROM store_billing b JOIN stores s ON s.id = b.store_id WHERE s.name = ?").get(`Doces MP ${uniq}`);
-  check(ana.mode === "manual" && row(slug).paid_until === r2.paid_until, "pagamento de outra loja não é aplicado na loja errada");
+  check(row(slug).paid_until === r2.paid_until, "pagamento de outra loja não é aplicado na loja errada");
   await q.goto(BASE + `/admin/assinatura?payment_id=${pay3.id}`, { waitUntil: "networkidle" });
-  const ana2 = db.prepare("SELECT b.* FROM store_billing b JOIN stores s ON s.id = b.store_id WHERE s.name = ?").get(`Doces MP ${uniq}`);
-  const today = new Date(Date.now() - 3 * 3600_000).toISOString().slice(0, 10);
-  check(ana2.mode === "asaas" && ana2.paid_until === addMonth(today), `loja manual pagou e ficou liberada até ${ana2.paid_until}`);
-  await q.goto(BASE + "/admin", { waitUntil: "networkidle" });
-  await q.screenshot({ path: process.env.SHOT || "/tmp/mp.png" });
+  const ana2 = db.prepare("SELECT * FROM store_billing WHERE store_id = ?").get(anaId);
+  check(ana2.paid_until === addMonth(addMonth(first)), `pagou e o vencimento seguiu o mesmo dia: ${ana2.paid_until}`);
   check(asaas.state.subscriptions.length === 0 && asaas.state.links.length === 0, "nada foi criado no Asaas");
 } catch (e) {
   fails++;

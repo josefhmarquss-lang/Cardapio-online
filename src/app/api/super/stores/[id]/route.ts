@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { requireFullSuperadmin, requireSuperadmin, isStoresOnlyAdmin } from "@/lib/auth";
 import { HttpError, json, readJson, route } from "@/lib/http";
-import { changePlan, deleteStorePermanently, setManualBilling } from "@/lib/repo/billing";
+import { changePlan, deleteStorePermanently, setAutomaticBilling, setManualBilling } from "@/lib/repo/billing";
 import { resolveResetRequests } from "@/lib/repo/password-reset";
 import { resetOwnerPassword, setOwnerAccess, setStoreActive } from "@/lib/repo/platform";
 import { passwordSchema } from "@/lib/validation";
@@ -10,7 +10,9 @@ const schema = z.object({
   is_active: z.boolean().optional(),
   new_password: passwordSchema.optional(),
   plan: z.enum(["essencial", "profissional"]).optional(),
-  billing_mode: z.literal("manual").optional(),
+  billing_mode: z.enum(["manual", "automatic"]).optional(),
+  /** Com billing_mode "automatic": data do primeiro pagamento (AAAA-MM-DD); o vencimento segue esse dia. */
+  first_payment_date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
   /** Fecha os pedidos de nova senha sem trocar a senha. */
   resolve_reset: z.literal(true).optional(),
   owner: z
@@ -31,6 +33,10 @@ export const PATCH = route(async (req, ctx: RouteContext<"/api/super/stores/[id]
   if (body.new_password || body.owner || body.resolve_reset) resolveResetRequests(id);
   if (body.plan) await changePlan(id, body.plan);
   if (body.billing_mode === "manual") await setManualBilling(id);
+  if (body.billing_mode === "automatic") {
+    if (!body.first_payment_date) throw new HttpError(400, "Informe a data do primeiro pagamento.");
+    return json({ ok: true, billing: setAutomaticBilling(id, body.first_payment_date) });
+  }
   return json({ ok: true });
 });
 

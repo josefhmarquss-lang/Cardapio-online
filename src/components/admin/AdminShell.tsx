@@ -366,18 +366,18 @@ function BillingBanner({ billing, path }: { billing: { state: BillingState; canc
             : `A primeira mensalidade${price ? ` de ${price}` : ""} vence em ${formatYmd(billing.dueDate ?? s.until)}.`}
       </>
     );
-  } else if (s.kind === "active" && s.daysLeft <= 2 && billing.dueDate && !billing.canceled) {
+  } else if (s.kind === "active" && s.daysLeft <= 3 && !billing.canceled && (billing.dueDate || billing.payUrl)) {
     tone = "bg-amber-50 text-amber-900 border-amber-200";
     text = (
       <>
-        <strong>Lembrete:</strong> sua mensalidade{price ? ` de ${price}` : ""} vence {left(s.daysLeft)} ({formatYmd(billing.dueDate)}).
+        <strong>Sua mensalidade{price ? ` de ${price}` : ""} vence {left(s.daysLeft)} ({formatYmd(billing.dueDate ?? s.until)}).</strong> Se não for paga, seu cardápio será pausado. Pague hoje.
       </>
     );
   } else if (s.kind === "grace") {
     tone = "bg-red-50 text-red-900 border-red-200";
     text = (
       <>
-        <strong>Mensalidade{price ? ` de ${price}` : ""} em atraso.</strong> Pague até {formatYmd(s.lockOn)} para o seu cardápio não ser pausado.
+        <strong>Mensalidade{price ? ` de ${price}` : ""} vencida.</strong> Seu cardápio será pausado em {formatYmd(s.lockOn)}. Pague hoje.
       </>
     );
   } else if (s.kind === "locked") {

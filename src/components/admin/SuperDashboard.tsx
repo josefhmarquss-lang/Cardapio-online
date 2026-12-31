@@ -268,6 +268,24 @@ function Inner({ summary, myId, initial, admins, payments, resets, storesOnly = 
     }
   }
 
+  async function makeAutomatic(r: Row) {
+    const typed = window.prompt(
+      `Passar "${r.name}" para cobrança automática?\n\nDigite a data em que o dono fez o primeiro pagamento (DD/MM/AAAA). A mensalidade vai vencer todo mês nesse mesmo dia. O dono recebe o aviso 3 dias antes e paga pelo painel; se não pagar, o cardápio é pausado.`,
+    );
+    if (typed === null) return;
+    const m = typed.trim().match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+    if (!m) return toast("error", "Data inválida. Use DD/MM/AAAA.");
+    const ymd = `${m[3]}-${m[2].padStart(2, "0")}-${m[1].padStart(2, "0")}`;
+    try {
+      const r2 = (await api(`/api/super/stores/${r.id}`, "PATCH", { billing_mode: "automatic", first_payment_date: ymd })) as { billing?: { paid_until?: string } };
+      const until = r2.billing?.paid_until?.split("-").reverse().join("/");
+      toast("ok", `Cobrança automática ligada. Próximo vencimento: ${until ?? "—"}.`);
+      await reload();
+    } catch (err) {
+      toast("error", err instanceof Error ? err.message : "Erro.");
+    }
+  }
+
   async function removeStore(r: Row) {
     const typed = window.prompt(
       `Excluir DEFINITIVAMENTE "${r.name}"?\n\nApaga a conta do dono, produtos, fotos, pedidos e a assinatura. Não dá para desfazer.\n\nPara confirmar, digite o endereço da loja: ${r.slug}`,
@@ -393,6 +411,11 @@ function Inner({ summary, myId, initial, admins, payments, resets, storesOnly = 
                         {!storesOnly && r.billing_mode === "asaas" && (
                           <button className="text-[11px] font-semibold text-stone-500 underline" onClick={() => makeManual(r)}>
                             passar para cobrança manual
+                          </button>
+                        )}
+                        {!storesOnly && r.billing_mode === "manual" && (
+                          <button className="text-[11px] font-semibold text-orange-700 underline" onClick={() => makeAutomatic(r)}>
+                            passar para cobrança automática
                           </button>
                         )}
                       </div>

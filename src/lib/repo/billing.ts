@@ -479,6 +479,23 @@ export async function setManualBilling(storeId: number) {
   upsertBilling(storeId, { mode: "manual", canceled_at: b.mode === "asaas" ? new Date().toISOString() : b.canceled_at, open_payment: null });
 }
 
+/**
+ * O administrador passa uma loja manual para a cobrança automática. O vencimento segue o dia
+ * do primeiro pagamento (ex.: pagou dia 10 → vence todo dia 10). O dono paga pelo painel.
+ */
+export function setAutomaticBilling(storeId: number, firstPaid: string) {
+  const b = getBilling(storeId);
+  if (b.mode !== "manual") throw new HttpError(400, "A loja já está na cobrança automática.");
+  const today = todayYmd();
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(firstPaid) || firstPaid > today) throw new HttpError(400, "Informe a data do primeiro pagamento (hoje ou antes).");
+  const months = cycleOf(b) === "yearly" ? 12 : 1;
+  let n = 1;
+  let until = addMonths(firstPaid, months);
+  while (until < today) until = addMonths(firstPaid, months * ++n);
+  upsertBilling(storeId, { mode: "asaas", trial_ends_at: null, paid_until: until, canceled_at: null, open_payment: null });
+  return getBilling(storeId);
+}
+
 export function setPlan(storeId: number, plan: PlanId, cycle?: Cycle) {
   upsertBilling(storeId, cycle ? { plan, cycle } : { plan });
 }

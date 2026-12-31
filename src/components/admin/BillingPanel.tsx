@@ -59,7 +59,6 @@ export function BillingPanel({
   const [view, setView] = useState<Cycle>(curCycle);
   const per = (c: Cycle) => (c === "yearly" ? "/ano" : "/mês");
 
-  const [pick, setPick] = useState<PlanId>("essencial");
   async function checkout(body: { plan?: PlanId; cycle?: Cycle } = {}) {
     setBusy("checkout");
     try {
@@ -99,42 +98,6 @@ export function BillingPanel({
               Falar com o suporte
             </a>
           )}
-        </Section>
-        <Section title="Assinar pelo painel" description={`Escolha o plano. Você vai para a página segura do ${provider === "mercadopago" ? "Mercado Pago" : "Asaas"} e paga por Pix, boleto ou cartão.`}>
-          <form
-            className="space-y-4"
-            onSubmit={(e) => {
-              e.preventDefault();
-              checkout({ plan: pick, cycle: view });
-            }}
-          >
-            <CycleToggle cycle={view} onChange={setView} />
-            <div className="grid gap-3 sm:grid-cols-2">
-              {(["essencial", "profissional"] as PlanId[]).map((id) => {
-                const promo = promoOpen && id === PROMO.plan && view === PROMO.cycle;
-                return (
-                  <button
-                    key={id}
-                    type="button"
-                    onClick={() => setPick(id)}
-                    className={`rounded-xl border-2 p-4 text-left ${pick === id ? "border-orange-500 bg-orange-50" : "border-stone-200"}`}
-                  >
-                    <p className="font-bold">{PLANS[id].name}</p>
-                    {promo && <p className="text-xs font-bold text-orange-700">🎁 {money(PROMO.price_cents)}/mês nos {PROMO.months} primeiros meses</p>}
-                    <p className="text-xl font-extrabold">
-                      {money(promo ? PROMO.price_cents : priceOf(id, view))}
-                      <span className="text-sm font-medium text-stone-500">{view === "yearly" ? "/ano" : "/mês"}</span>
-                    </p>
-                    <p className="text-sm text-stone-500">{PLANS[id].max_products === null ? "Produtos ilimitados" : `Até ${PLANS[id].max_products} produtos`}</p>
-                  </button>
-                );
-              })}
-            </div>
-            {b.payment_link_url && <p className="hint">Já pagou? Assim que o Asaas confirmar, sua assinatura aparece aqui.</p>}
-            <button className="btn-primary" disabled={!!busy}>
-              {busy === "checkout" && <Loader2 className="size-4 animate-spin" />} Assinar agora
-            </button>
-          </form>
         </Section>
       </div>
     );
