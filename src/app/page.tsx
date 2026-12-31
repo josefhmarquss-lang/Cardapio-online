@@ -3,7 +3,6 @@ import {
   ArrowRight,
   Bell,
   Layers,
-  Wand2,
   Bike,
   Check,
   ClipboardList,
@@ -143,7 +142,7 @@ export default function Home() {
   const trialLabel = TRIAL_DAYS > 0 ? "Criar meu cardápio grátis" : "Criar meu cardápio";
   const wa = (msg: string) => (BRAND.salesWhatsapp ? `https://wa.me/${whatsappNumber(BRAND.salesWhatsapp)}?text=${encodeURIComponent(msg)}` : "");
   const sales = wa("Olá! Quero um cardápio digital para minha loja.") || "#planos";
-  // botão "Quero que vocês montem para mim" (o número fica em NEXT_PUBLIC_SALES_WHATSAPP)
+  // link pequeno "Precisa que a gente monte para você? Fale com o suporte" (número em NEXT_PUBLIC_SALES_WHATSAPP)
   const assisted = wa("Olá! Quero ajuda para montar o cardápio da minha loja.") || sales;
   const cta = signup ? "/assinar" : sales;
   const ctaLabel = signup ? trialLabel : "Quero para minha loja";
@@ -225,11 +224,6 @@ export default function Home() {
               <a href={cta} className="inline-flex items-center justify-center gap-2 rounded-2xl bg-orange-600 px-6 py-4 text-lg font-bold text-white shadow-lg shadow-orange-900/40 transition hover:bg-orange-500">
                 {ctaLabel} <ArrowRight className="size-5" />
               </a>
-              {assisted !== "#planos" && (
-                <a href={assisted} data-track="montagem" className="inline-flex items-center justify-center gap-2 rounded-2xl bg-white/10 px-6 py-4 font-bold ring-1 ring-white/25 transition hover:bg-white/20">
-                  <Wand2 className="size-5" /> Quero que vocês montem para mim
-                </a>
-              )}
             </div>
             <p className="mt-3 text-sm text-stone-400">{reassure}</p>
             <a href={demo} className="mt-4 inline-flex items-center gap-1.5 text-sm font-semibold text-orange-300 underline underline-offset-4 hover:text-orange-200">
@@ -383,36 +377,6 @@ export default function Home() {
         </div>
       </section>
 
-      {/* ---------- montagem assistida ---------- */}
-      {assisted !== "#planos" && (
-        <section className="px-5 pb-20 lg:pb-24">
-          <div className="mx-auto grid max-w-6xl items-center gap-8 rounded-[2.5rem] bg-orange-50 p-8 ring-1 ring-orange-200 sm:p-12 lg:grid-cols-[1.4fr_1fr]">
-            <div>
-              <p className="text-sm font-bold uppercase tracking-wider text-orange-700">Montagem assistida</p>
-              <h2 className="mt-2 text-3xl font-extrabold tracking-tight sm:text-4xl">Sem tempo para montar o cardápio? Deixa com a gente.</h2>
-              <p className="mt-4 text-lg text-stone-700">
-                Você manda uma foto do seu cardápio atual e nós ajudamos a organizar os produtos, preços, categorias e adicionais. Depois, é só conferir e
-                começar a testar sua loja.
-              </p>
-              <a
-                href={assisted}
-                data-track="montagem"
-                className="mt-7 inline-flex items-center gap-2 rounded-2xl bg-emerald-600 px-6 py-4 font-bold text-white shadow-lg shadow-emerald-900/10 hover:bg-emerald-700"
-              >
-                <MessageCircle className="size-5" /> Quero ajuda para montar meu cardápio
-              </a>
-            </div>
-            <ol className="space-y-3">
-              {["Mande a foto do cardápio no WhatsApp", "A gente organiza produtos e preços", "Você confere e começa o teste grátis"].map((t, i) => (
-                <li key={t} className="flex items-center gap-4 rounded-2xl bg-white p-4 ring-1 ring-orange-100">
-                  <span className="grid size-9 shrink-0 place-items-center rounded-full bg-orange-600 font-extrabold text-white">{i + 1}</span>
-                  <span className="font-semibold">{t}</span>
-                </li>
-              ))}
-            </ol>
-          </div>
-        </section>
-      )}
 
       {/* ---------- calculadora ---------- */}
       <section id="calculadora" className="bg-stone-50">
@@ -626,7 +590,7 @@ export default function Home() {
                 ["Quanto tempo dura", `${TRIAL_DAYS} dias, com tudo liberado. Não pedimos cartão no cadastro.`],
                 ["Depois do teste", "A mensalidade vence no fim do teste. Você paga por Pix, boleto ou cartão pelo painel."],
                 ["Se não quiser continuar", "É só não pagar ou cancelar no painel. A loja é pausada, sem multa e sem fidelidade."],
-                ["Precisa de ajuda?", "Chame a gente no WhatsApp. Também podemos ajudar a montar o seu cardápio."],
+                ["Precisa de ajuda?", "Chame a gente no WhatsApp."],
               ].map(([t, d]) => (
                 <li key={t} className="flex gap-3">
                   <Check className="mt-0.5 size-5 shrink-0 text-emerald-600" />
@@ -676,6 +640,14 @@ export default function Home() {
             </a>
           </div>
         </div>
+        {assisted !== "#planos" && (
+          <p className="mt-6 text-center text-sm text-stone-500">
+            Precisa que a gente monte para você?{" "}
+            <a href={assisted} data-track="montagem" className="font-semibold text-stone-700 underline underline-offset-2">
+              Fale com o suporte
+            </a>
+          </p>
+        )}
       </section>
 
       <SiteFooter />
