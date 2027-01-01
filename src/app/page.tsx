@@ -167,11 +167,10 @@ export default function Home() {
               🍔 Para hamburguerias, pizzarias, lanchonetes e açaí
             </span>
             <h1 className="mt-5 text-4xl font-extrabold leading-[1.05] tracking-tight sm:text-5xl lg:text-[3.25rem]">
-              Seu cardápio digital. Seus pedidos no <span className="text-orange-400">WhatsApp</span>. Sem comissão por pedido.
+              Pedidos prontos no seu <span className="text-orange-400">WhatsApp</span>. Sem comissão.
             </h1>
             <p className="mt-5 max-w-xl text-lg text-stone-300">
-              Seus clientes escolhem os produtos, tamanhos e adicionais pelo celular e enviam o pedido completo para o seu WhatsApp. A partir de{" "}
-              <strong className="text-white">{BRAND.plans[0].price}/mês</strong>.
+              O cliente escolhe pelo link e o pedido chega completo. A partir de <strong className="whitespace-nowrap text-white">{BRAND.plans[0].price}/mês</strong>.
             </p>
             <div className="mt-8 flex flex-col gap-3 sm:flex-row">
               <a href={cta} className="inline-flex items-center justify-center gap-2 rounded-2xl bg-orange-600 px-6 py-4 text-lg font-bold text-white shadow-lg shadow-orange-900/40 transition hover:bg-orange-500">
@@ -182,13 +181,6 @@ export default function Home() {
             <a href={demo} className="mt-4 inline-flex items-center gap-1.5 text-sm font-semibold text-orange-300 underline underline-offset-4 hover:text-orange-200">
               Ver um cardápio de exemplo funcionando <ArrowRight className="size-4" />
             </a>
-            <ul className="mt-6 flex flex-wrap gap-x-6 gap-y-2 text-sm text-stone-300">
-              {["Nada para o cliente baixar", "Pix com QR Code no valor certo", "Você muda preços quando quiser"].map((t) => (
-                <li key={t} className="flex items-center gap-1.5">
-                  <Check className="size-4 text-emerald-400" /> {t}
-                </li>
-              ))}
-            </ul>
           </div>
 
           {/* celular com a demonstração ao vivo */}
