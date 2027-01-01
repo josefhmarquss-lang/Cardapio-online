@@ -163,16 +163,16 @@ export function BillingPanel({
         )}
 
         {!mpStore && b.mode === "asaas" && !b.asaas_subscription_id && !b.canceled_at && (
-          <Section title="Ativar assinatura" description="Você vai para a página segura do Asaas, onde informa seu CPF ou CNPJ e paga por Pix, boleto ou cartão.">
+          <Section title="Ativar assinatura" description="Você vai para a página segura de pagamento, onde informa seus dados e paga por Pix, boleto ou cartão.">
             <button className="btn-primary" disabled={!!busy} onClick={() => checkout()}>
               {busy === "checkout" && <Loader2 className="size-4 animate-spin" />} Assinar agora
             </button>
-            {b.payment_link_url && <p className="hint">Já pagou? Assim que o Asaas confirmar, sua assinatura aparece aqui.</p>}
+            {b.payment_link_url && <p className="hint">Já pagou? Assim que o pagamento for confirmado, sua assinatura aparece aqui.</p>}
           </Section>
         )}
 
         {!b.canceled_at && b.asaas_subscription_id && (
-          <Section title="Mensalidade" description="Pague por Pix, boleto ou cartão na página segura do Asaas.">
+          <Section title="Mensalidade" description="Pague por Pix, boleto ou cartão na página segura de pagamento.">
             {open ? (
               <div className="flex flex-col gap-4 rounded-xl border border-stone-200 p-4 sm:flex-row sm:items-center">
                 <div className="flex-1">

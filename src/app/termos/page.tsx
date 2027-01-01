@@ -44,7 +44,7 @@ export default function Page() {
           primeiras mensalidades; depois, o preço normal de {money(PLANS.essencial.price_cents)}/mês. Trocar de plano ou de ciclo encerra a promoção.
         </li>
         {TRIAL_DAYS > 0 && <li>Novas contas têm {TRIAL_DAYS} dias grátis. Nada é cobrado se você cancelar dentro desse período.</li>}
-        <li>A mensalidade é cobrada pelo Asaas, por Pix, boleto ou cartão, e não há fidelidade.</li>
+        <li>A mensalidade é paga pelo Mercado Pago, por Pix, boleto ou cartão, e não há fidelidade.</li>
         <li>Se a mensalidade ficar em atraso, o painel e o cardápio podem ser suspensos até a regularização. Os dados não são apagados por atraso.</li>
         <li>Preços podem mudar, com aviso de pelo menos 30 dias antes de valer para quem já é assinante.</li>
       </ul>

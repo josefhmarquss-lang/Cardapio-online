@@ -43,7 +43,7 @@ export default function Page() {
         </li>
       </ul>
       <p>
-        <strong>Não coletamos</strong> dados de cartão (pagamentos da assinatura são processados pelo Asaas), não usamos ferramentas de rastreamento
+        <strong>Não coletamos</strong> dados de cartão (pagamentos da assinatura são processados pelo Mercado Pago), não usamos ferramentas de rastreamento
         ou publicidade (como Google Analytics ou pixels de anúncios) dentro do sistema e <strong>não vendemos dados pessoais</strong>.
       </p>
 
@@ -61,7 +61,7 @@ export default function Page() {
           <strong>O estabelecimento</strong> em que o cliente fez o pedido, que precisa dos dados para preparar e entregar.
         </li>
         <li>
-          <strong>Asaas</strong> (instituição de pagamento), que processa a cobrança das assinaturas.
+          <strong>Mercado Pago</strong> (instituição de pagamento), que processa a cobrança das assinaturas.
         </li>
         <li>
           <strong>Anthropic</strong> (inteligência artificial), somente se o assinante usar a importação automática do cardápio: as fotos ou o texto do
@@ -110,7 +110,7 @@ export default function Page() {
           principal na hora, e some das cópias de segurança em poucos dias, quando elas são substituídas.
         </li>
         <li>
-          <strong>Registros de cobrança</strong>: pelo prazo exigido pela legislação fiscal (em geral, 5 anos), mantidos pelo Asaas.
+          <strong>Registros de cobrança</strong>: pelo prazo exigido pela legislação fiscal (em geral, 5 anos), mantidos pelo Mercado Pago.
         </li>
       </ul>
 

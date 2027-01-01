@@ -197,7 +197,7 @@ export function SignupForm({ initialPlan, initialCycle = "monthly", trialDays, f
             {busy && <Loader2 className="size-4 animate-spin" />} Criar meu cardápio
           </button>
           <p className="text-xs text-stone-500">
-            Pagamento por Pix, boleto ou cartão, processado pelo Asaas. Sem fidelidade: cancele quando quiser no painel.
+            Pagamento por Pix, boleto ou cartão, processado pelo Mercado Pago. Sem fidelidade.
           </p>
         </div>
       </aside>

@@ -247,7 +247,7 @@ function Inner({ summary, myId, initial, admins, payments, resets, storesOnly = 
   }
 
   async function changePlan(r: Row, plan: PlanId) {
-    if (!window.confirm(`Mudar "${r.name}" para o plano ${PLANS[plan].name}?${r.billing_mode === "asaas" ? " A mensalidade no Asaas também será ajustada." : ""}`)) return;
+    if (!window.confirm(`Mudar "${r.name}" para o plano ${PLANS[plan].name}?`)) return;
     try {
       await api(`/api/super/stores/${r.id}`, "PATCH", { plan });
       toast("ok", "Plano alterado.");
@@ -258,7 +258,7 @@ function Inner({ summary, myId, initial, admins, payments, resets, storesOnly = 
   }
 
   async function makeManual(r: Row) {
-    if (!window.confirm(`Passar "${r.name}" para cobrança manual? A assinatura no Asaas será cancelada e a loja não será mais pausada automaticamente.`)) return;
+    if (!window.confirm(`Passar "${r.name}" para cobrança manual? A loja deixa de receber cobrança automática e não será mais pausada por falta de pagamento.`)) return;
     try {
       await api(`/api/super/stores/${r.id}`, "PATCH", { billing_mode: "manual" });
       toast("ok", "Loja em cobrança manual.");
@@ -340,20 +340,6 @@ function Inner({ summary, myId, initial, admins, payments, resets, storesOnly = 
         <PageHeader title="Estabelecimentos" description="Cadastre clientes e entregue o acesso ao painel de cada loja." />
         {summary && <SummaryTiles s={summary} />}
         <ResetRequests initial={resets} onDone={() => {}} />
-        {payments && <div
-          className={`mb-6 rounded-2xl border px-4 py-3 text-sm ${
-            payments.status === "production" ? "border-emerald-200 bg-emerald-50 text-emerald-900" : payments.status === "sandbox" ? "border-amber-200 bg-amber-50 text-amber-900" : "border-stone-200 bg-white text-stone-700"
-          }`}
-        >
-          <strong>Cobrança automática (Asaas): </strong>
-          {payments.status === "production" && "ativa — pagamentos reais."}
-          {payments.status === "sandbox" && "modo teste (sandbox) — pagamentos de mentira."}
-          {payments.status === "off" && "desligada — só cadastro manual."}{" "}
-          {payments.status !== "off" &&
-            (payments.homeButtons
-              ? "Os botões dos planos na página inicial levam para /assinar."
-              : "Os botões dos planos na página inicial continuam em “Falar com a gente”.")}
-        </div>}
         {pending.length > 0 && (
           <div className="mb-6 flex items-start gap-3 rounded-2xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-950">
             <AlertTriangle className="mt-0.5 size-5 shrink-0 text-amber-600" />

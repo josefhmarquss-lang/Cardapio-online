@@ -1,6 +1,6 @@
 "use client";
 
-import { Download, ExternalLink, Loader2, Plus, RefreshCw, Search, Trash2 } from "lucide-react";
+import { Download, ExternalLink, Loader2, Plus, Search, Trash2 } from "lucide-react";
 import { useMemo, useState } from "react";
 import { formatYmd, todayYmd } from "@/lib/billing-state";
 import { money } from "@/lib/format";
@@ -45,27 +45,13 @@ type SortKey = "name" | "status" | "total" | "created" | "due";
 
 function Inner({ email, initial }: { email: string; initial: FinanceOverview }) {
   const [data, setData] = useState(initial);
-  const [syncing, setSyncing] = useState(false);
   const [q, setQ] = useState("");
   const [filter, setFilter] = useState<ClientStatus | "todos">("todos");
   const [sort, setSort] = useState<SortKey>("created");
   const [payFilter, setPayFilter] = useState<PaymentStatus | "todos">("todos");
   const [payMonth, setPayMonth] = useState("todos");
-  const toast = useToast();
   const t = data.totals;
 
-  async function sync() {
-    setSyncing(true);
-    try {
-      const r = await api<FinanceOverview & { synced: number; failed: number }>("/api/super/finance", "POST");
-      setData(r);
-      toast(r.failed ? "error" : "ok", r.failed ? `${r.synced} atualizadas, ${r.failed} com erro (veja os logs).` : `Atualizado com o Asaas (${r.synced} assinaturas).`);
-    } catch (e) {
-      toast("error", e instanceof Error ? e.message : "Erro.");
-    } finally {
-      setSyncing(false);
-    }
-  }
 
   const clients = useMemo(() => {
     const term = q.trim().toLowerCase();
@@ -104,12 +90,7 @@ function Inner({ email, initial }: { email: string; initial: FinanceOverview }) 
             <h1 className="text-2xl font-extrabold tracking-tight">Financeiro</h1>
             <p className="text-sm text-stone-500">Clientes, pagamentos e quanto entrou. Atualizado em {new Date(data.generated_at).toLocaleString("pt-BR")}.</p>
           </div>
-          <div className="grid w-full grid-cols-3 gap-2 sm:flex sm:w-auto sm:flex-wrap">
-            <button className="btn btn-outline max-sm:flex-col max-sm:gap-1 max-sm:px-1 max-sm:text-xs" onClick={sync} disabled={syncing}>
-              {syncing ? <Loader2 className="size-4 animate-spin" /> : <RefreshCw className="size-4" />}
-              <span className="sm:hidden">Atualizar</span>
-              <span className="hidden sm:inline">Atualizar com o Asaas</span>
-            </button>
+          <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:flex-wrap">
             <a className="btn btn-outline max-sm:flex-col max-sm:gap-1 max-sm:px-1 max-sm:text-xs" href="/api/super/finance/export?tipo=clientes">
               <Download className="size-4" />
               <span className="sm:hidden">Clientes</span>
@@ -309,7 +290,7 @@ function Inner({ email, initial }: { email: string; initial: FinanceOverview }) 
           </div>
         </Section>
 
-        <Section title="Pagamentos" description="Cobranças do Asaas e pagamentos que você lançou à mão (Pix direto, dinheiro).">
+        <Section title="Pagamentos" description="Pagamentos pelo Mercado Pago e os que você lançou à mão (Pix direto, dinheiro).">
           <ManualForm clients={data.clients.filter((c) => !c.is_demo)} onSaved={setData} />
           <div className="my-3 flex flex-wrap items-center gap-2">
             <select className="field w-auto" value={payFilter} onChange={(e) => setPayFilter(e.target.value as PaymentStatus | "todos")}>
@@ -338,7 +319,7 @@ function Inner({ email, initial }: { email: string; initial: FinanceOverview }) 
                 <div className="min-w-0 flex-1">
                   <p className="truncate font-semibold">{p.store_name}</p>
                   <p className="text-xs text-stone-500">
-                    {p.paid_date ? `pago em ${formatYmd(p.paid_date.slice(0, 10))}` : `vence ${formatYmd(p.due_date)}`} · {p.source === "asaas" ? "Asaas" : "à mão"}
+                    {p.paid_date ? `pago em ${formatYmd(p.paid_date.slice(0, 10))}` : `vence ${formatYmd(p.due_date)}`} · {p.source === "asaas" ? "Mercado Pago" : "à mão"}
                     {p.note ? ` · ${p.note}` : ""}
                   </p>
                 </div>
@@ -382,7 +363,7 @@ function Inner({ email, initial }: { email: string; initial: FinanceOverview }) 
                     </td>
                     <td className="px-2 py-2 tabular-nums">{formatYmd(p.due_date)}</td>
                     <td className="px-2 py-2 tabular-nums">{p.paid_date ? formatYmd(p.paid_date.slice(0, 10)) : "—"}</td>
-                    <td className="px-2 py-2 text-stone-600">{p.source === "asaas" ? "Asaas" : "Lançado à mão"}</td>
+                    <td className="px-2 py-2 text-stone-600">{p.source === "asaas" ? "Mercado Pago" : "Lançado à mão"}</td>
                     <td className="px-2 py-2 text-right">
                       {p.invoice_url && (
                         <a href={p.invoice_url} target="_blank" rel="noreferrer" className="btn btn-ghost !px-2" title="Abrir cobrança">

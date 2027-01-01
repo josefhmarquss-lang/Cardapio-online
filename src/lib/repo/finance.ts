@@ -340,7 +340,7 @@ export function paymentsCsv(o: FinanceOverview): string {
       PAYMENT_STATUS_LABEL[p.status],
       br(p.due_date),
       br(p.paid_date),
-      p.source === "asaas" ? "Asaas" : "Lançado à mão",
+      p.source === "asaas" ? "Mercado Pago" : "Lançado à mão",
       p.note,
       p.invoice_url,
     ]),
