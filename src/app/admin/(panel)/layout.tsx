@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
 import { AdminShell } from "@/components/admin/AdminShell";
+import { WelcomeCelebration } from "@/components/admin/WelcomeCelebration";
 import { isSuperadminVisiting, requireOwnerPage } from "@/lib/auth";
 import { isPendingOwnerEmail } from "@/lib/repo/platform";
 import { billingState } from "@/lib/billing-state";
 import { promoOpen, refreshBilling } from "@/lib/repo/billing";
 import { billingProvider } from "@/lib/mercadopago";
-import { isPlanId, isPromoChoice, priceOf, PROMO } from "@/lib/plans";
+import { isPlanId, isPromoChoice, priceOf, PROMO, TRIAL_DAYS } from "@/lib/plans";
 import { getStoreById } from "@/lib/repo/stores";
 
 export const metadata: Metadata = { title: "Painel", robots: { index: false } };
@@ -30,6 +31,7 @@ export default async function PanelLayout({ children }: LayoutProps<"/admin">) {
       billing={{ state, canceled: !!billing.canceled_at, dueDate: billing.open_payment?.due_date ?? null, needsActivation: billing.mode === "asaas" && !billing.asaas_subscription_id && !billing.canceled_at && !(mpStore && billing.paid_until), priceCents, payUrl: mpStore ? "/admin/assinatura" : (billing.open_payment?.invoice_url ?? null) }}
     >
       {children}
+      <WelcomeCelebration storeName={store.name} slug={store.slug} trialDays={TRIAL_DAYS} />
     </AdminShell>
   );
 }

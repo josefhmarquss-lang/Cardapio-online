@@ -72,7 +72,7 @@ export function SignupForm({ initialPlan, initialCycle = "monthly", trialDays, f
         // a conta já existe: se a leitura falhar, o dono importa depois pelo painel
         setStage("Lendo seu cardápio...");
         const created = await importMenu(photos).catch(() => -1);
-        redirect = created > 0 ? `/admin/produtos?importados=${created}` : created === 0 ? redirect : "/admin/produtos?importar=falhou";
+        redirect = created > 0 ? `/admin/produtos?importados=${created}&bemvindo=1` : created === 0 ? redirect : "/admin/produtos?importar=falhou&bemvindo=1";
       }
       window.location.href = redirect;
     } catch (err) {
