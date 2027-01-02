@@ -1,6 +1,6 @@
 "use client";
 
-import { Bike, Check, ChefHat, ClipboardList, Clock, MapPin, Phone, Printer, RefreshCw, Store as StoreIcon, X } from "lucide-react";
+import { Bike, Check, ChefHat, ChevronDown, ClipboardList, Clock, MapPin, Phone, Printer, RefreshCw, Store as StoreIcon, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { formatDateTime, formatPhone, formatTime, money, PAYMENT_LABEL, statusLabel, whatsappNumber } from "@/lib/format";
@@ -139,7 +139,7 @@ export function OrdersBoard({
           text="Quando um cliente enviar um pedido pelo cardápio, ele aparecerá nesta tela com um aviso sonoro."
         />
       ) : (
-        <div className="grid gap-4 xl:grid-cols-2">
+        <div className="grid items-start gap-3 xl:grid-cols-2">
           {orders.map((o) => (
             <OrderCard key={o.id} o={o} tz={timezone} busy={busyId === o.id} onStatus={(s) => setStatus(o, s)} storeName={storeName} />
           ))}
@@ -163,6 +163,34 @@ function OrderCard({ o, tz, busy, onStatus, storeName }: { o: Order; tz: string;
   const isNew = o.status === "new";
   const done = o.status === "completed" || o.status === "cancelled";
   const phone = whatsappNumber(o.customer_phone);
+  // Novos pedidos abrem expandidos; os demais ficam minimizados para a lista não ficar enorme.
+  const [open, setOpen] = useState(isNew);
+  const count = o.items.reduce((n, it) => n + it.quantity, 0);
+
+  if (!open) {
+    return (
+      <article className="card overflow-hidden">
+        <button type="button" onClick={() => setOpen(true)} className="flex w-full items-center gap-3 px-4 py-3 text-left hover:bg-stone-50" aria-expanded={false}>
+          <span className="text-lg font-extrabold tabular-nums">#{o.number}</span>
+          <span className="min-w-0 flex-1">
+            <span className="block truncate font-semibold text-stone-900">{o.customer_name}</span>
+            <span className="block truncate text-xs text-stone-500">
+              {formatTime(o.created_at, tz)} · {count} {count === 1 ? "item" : "itens"} · {o.fulfillment === "delivery" ? "Entrega" : "Retirada"} · {money(o.total_cents)}
+            </span>
+          </span>
+          <span className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-bold ring-1 ${STATUS_STYLE[o.status]}`}>{statusLabel(o.status, o.fulfillment)}</span>
+          <ChevronDown className="size-5 shrink-0 text-stone-400" />
+        </button>
+        {next && (
+          <div className="border-t border-stone-100 bg-stone-50/60 px-4 py-2">
+            <button className="btn-primary w-full py-2 text-sm" disabled={busy} onClick={() => onStatus(next.to)}>
+              <next.icon className="size-4" /> {next.label(o)}
+            </button>
+          </div>
+        )}
+      </article>
+    );
+  }
 
   return (
     <article className={`card overflow-hidden ${isNew ? "ring-2 ring-orange-500 ring-offset-2 ring-offset-stone-100" : ""}`}>
@@ -176,7 +204,12 @@ function OrderCard({ o, tz, busy, onStatus, storeName }: { o: Order; tz: string;
             <Clock className="size-3" /> {formatDateTime(o.created_at, tz)}
           </p>
         </div>
-        <span className={`rounded-full px-2.5 py-1 text-xs font-bold ring-1 ${STATUS_STYLE[o.status]}`}>{statusLabel(o.status, o.fulfillment)}</span>
+        <div className="flex items-center gap-1">
+          <span className={`rounded-full px-2.5 py-1 text-xs font-bold ring-1 ${STATUS_STYLE[o.status]}`}>{statusLabel(o.status, o.fulfillment)}</span>
+          <button type="button" className="btn-ghost p-1.5" onClick={() => setOpen(false)} title="Minimizar" aria-expanded={true}>
+            <ChevronDown className="size-5 rotate-180 text-stone-400" />
+          </button>
+        </div>
       </header>
 
       <div className="space-y-4 px-5 py-4 text-sm">
