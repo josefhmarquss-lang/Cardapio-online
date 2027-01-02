@@ -18,7 +18,6 @@ export const dynamic = "force-dynamic";
 export async function generateMetadata(props: PageProps<"/[slug]">): Promise<Metadata> {
   const store = getStoreBySlug((await props.params).slug);
   if (!store || !store.is_active) return { title: "Cardápio não encontrado" };
-  const image = store.banner_url || store.logo_url || undefined;
   return {
     title: { absolute: store.name },
     description: store.tagline || `Veja o cardápio e faça seu pedido na ${store.name}.`,
@@ -26,7 +25,6 @@ export async function generateMetadata(props: PageProps<"/[slug]">): Promise<Met
       title: store.name,
       description: store.tagline || `Veja o cardápio e faça seu pedido na ${store.name}.`,
       siteName: store.name,
-      images: image ? [image] : undefined,
     },
     icons: store.logo_url ? { icon: store.logo_url } : undefined,
   };
