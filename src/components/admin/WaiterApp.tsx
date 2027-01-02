@@ -12,7 +12,7 @@ import { useToast } from "./ui";
 type TableState = { table: string; orders: Order[]; total_cents: number; opened_at: string | null };
 
 /** App do garçom: mesas abertas, lançar pedido na mesa e fechar a conta. */
-export function WaiterApp({ storeName, enabled, menu }: { storeName: string; enabled: boolean; menu: MenuCategory[] }) {
+export function WaiterApp({ storeName, enabled, menu, standalone = false }: { storeName: string; enabled: boolean; menu: MenuCategory[]; standalone?: boolean }) {
   const [tables, setTables] = useState<TableState[]>([]);
   const [current, setCurrent] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
@@ -104,10 +104,12 @@ export function WaiterApp({ storeName, enabled, menu }: { storeName: string; ena
       <div className="card mx-auto max-w-md p-6 text-center">
         <ChefHat className="mx-auto size-10 text-orange-500" />
         <h1 className="mt-3 text-xl font-extrabold">App do garçom</h1>
-        <p className="mt-2 text-sm text-stone-600">Para usar, primeiro ative as mesas e diga quantas você tem.</p>
-        <a href="/admin/mesas" className="btn-primary mt-4">
-          Ativar mesas
-        </a>
+        <p className="mt-2 text-sm text-stone-600">{standalone ? "As mesas estão desativadas. Avise o responsável da loja." : "Para usar, primeiro ative as mesas e diga quantas você tem."}</p>
+        {!standalone && (
+          <a href="/admin/mesas" className="btn-primary mt-4">
+            Ativar mesas
+          </a>
+        )}
       </div>
     );
 
@@ -168,7 +170,7 @@ export function WaiterApp({ storeName, enabled, menu }: { storeName: string; ena
         </div>
 
         {lines.length > 0 && (
-          <div className="fixed inset-x-0 bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-30 px-4 lg:bottom-4 lg:left-64">
+          <div className={`fixed inset-x-0 z-30 px-4 ${standalone ? "bottom-[max(1rem,env(safe-area-inset-bottom))]" : "bottom-[calc(4.75rem+env(safe-area-inset-bottom))] lg:bottom-4 lg:left-64"}`}>
             <div className="mx-auto max-w-2xl rounded-3xl bg-white p-4 shadow-2xl ring-1 ring-stone-200">
               <ul className="max-h-40 space-y-2 overflow-y-auto">
                 {lines.map((l) => {

@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { requireOwner } from "@/lib/auth";
+import { requireStaff } from "@/lib/waiter-auth";
 import { HttpError, json, readJson, route } from "@/lib/http";
 import { closeTable, createOrder, tableStates } from "@/lib/repo/orders";
 import { getStoreById } from "@/lib/repo/stores";
@@ -8,7 +8,7 @@ import { money } from "@/lib/format";
 
 /** App do garçom: situação das mesas. */
 export const GET = route(async () => {
-  const { storeId } = await requireOwner();
+  const { storeId } = await requireStaff();
   const store = getStoreById(storeId)!;
   return json({ enabled: store.tables_enabled, tables: tableStates(store) });
 });
@@ -37,7 +37,7 @@ const schema = z.discriminatedUnion("action", [
 
 /** Lança um pedido na mesa ou fecha a conta dela. */
 export const POST = route(async (req) => {
-  const { storeId } = await requireOwner();
+  const { storeId, by } = await requireStaff();
   const store = getStoreById(storeId)!;
   if (!store.tables_enabled) throw new HttpError(400, "Ative as mesas em Mesas e QR Code.");
   const input = schema.parse(await readJson(req));
@@ -55,7 +55,7 @@ export const POST = route(async (req) => {
       address_neighborhood: "",
       address_reference: "",
       payment_method: payment,
-      notes: ["Lançado pelo garçom", input.notes].filter(Boolean).join(" · "),
+      notes: [by ? `Lançado por ${by}` : "Lançado pelo garçom", input.notes].filter(Boolean).join(" · "),
       table: input.table,
       items: input.items,
     },

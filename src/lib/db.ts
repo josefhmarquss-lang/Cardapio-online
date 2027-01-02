@@ -34,6 +34,18 @@ function migrate(db: Database.Database) {
   if (!has("stores", "tables_count")) db.exec("ALTER TABLE stores ADD COLUMN tables_count INTEGER NOT NULL DEFAULT 10");
   if (!has("orders", "table_label")) db.exec("ALTER TABLE orders ADD COLUMN table_label TEXT NOT NULL DEFAULT ''");
   if (!has("store_billing", "payment_link_key")) db.exec("ALTER TABLE store_billing ADD COLUMN payment_link_key TEXT");
+  db.exec(`CREATE TABLE IF NOT EXISTS waiters (
+  id         INTEGER PRIMARY KEY AUTOINCREMENT,
+  store_id   INTEGER NOT NULL REFERENCES stores(id) ON DELETE CASCADE,
+  name       TEXT NOT NULL,
+  pin_hash   TEXT NOT NULL,
+  created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
+);
+CREATE TABLE IF NOT EXISTS waiter_sessions (
+  token_hash TEXT PRIMARY KEY,
+  waiter_id  INTEGER NOT NULL REFERENCES waiters(id) ON DELETE CASCADE,
+  expires_at INTEGER NOT NULL
+);`);
   db.exec(`CREATE TABLE IF NOT EXISTS mp_payments (
     payment_id TEXT PRIMARY KEY,
     store_id INTEGER NOT NULL REFERENCES stores(id) ON DELETE CASCADE,

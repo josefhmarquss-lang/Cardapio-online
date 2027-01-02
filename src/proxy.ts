@@ -6,7 +6,7 @@ import { NextResponse, type NextRequest } from "next/server";
  * do Railway seguem normais. API, painel e arquivos não são reescritos.
  */
 const ROOT = (process.env.NEXT_PUBLIC_SITE_URL || "https://seucardapioonline.com").replace(/^https?:\/\//, "").replace(/^www\./, "").replace(/\/.*$/, "");
-const SKIP = /^\/(api|_next|admin|assinar|demo|termos|privacidade|reembolso|cancelamento)(\/|$)|\.[a-z0-9]+$/i;
+const SKIP = /^\/(api|_next|admin|garcom|assinar|demo|termos|privacidade|reembolso|cancelamento)(\/|$)|\.[a-z0-9]+$/i;
 
 export function proxy(req: NextRequest) {
   const host = (req.headers.get("x-forwarded-host") || req.headers.get("host") || "").split(",")[0].trim().toLowerCase().replace(/:\d+$/, "");

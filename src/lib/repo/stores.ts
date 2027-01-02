@@ -107,6 +107,7 @@ export function updateStore(storeId: number, patch: StorePatch): Store {
 }
 
 export const RESERVED_SLUGS = new Set([
+  "garcom",
   "admin",
   "api",
   "super",

@@ -64,6 +64,19 @@ CREATE TABLE IF NOT EXISTS users (
   CHECK ((role = 'owner' AND store_id IS NOT NULL) OR (role = 'superadmin' AND store_id IS NULL))
 );
 
+CREATE TABLE IF NOT EXISTS waiters (
+  id         INTEGER PRIMARY KEY AUTOINCREMENT,
+  store_id   INTEGER NOT NULL REFERENCES stores(id) ON DELETE CASCADE,
+  name       TEXT NOT NULL,
+  pin_hash   TEXT NOT NULL,
+  created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
+);
+CREATE TABLE IF NOT EXISTS waiter_sessions (
+  token_hash TEXT PRIMARY KEY,
+  waiter_id  INTEGER NOT NULL REFERENCES waiters(id) ON DELETE CASCADE,
+  expires_at INTEGER NOT NULL
+);
+
 CREATE TABLE IF NOT EXISTS sessions (
   token_hash TEXT PRIMARY KEY,
   user_id    INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,

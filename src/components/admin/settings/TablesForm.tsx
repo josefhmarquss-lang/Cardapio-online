@@ -7,6 +7,7 @@ import { storeUrl } from "@/lib/public-url";
 import type { Store } from "@/lib/types";
 import { PageHeader, SaveBar, Section, Toggle } from "../ui";
 import { useStoreForm } from "./useStoreForm";
+import { WaitersSection } from "./WaitersSection";
 
 const FIELDS = ["tables_enabled", "tables_count"] as const;
 
@@ -106,6 +107,7 @@ export function TablesForm({ store }: { store: Store }) {
           </Section>
         )}
         {v.tables_enabled && !saved && <p className="text-sm text-stone-500">Salve para gerar os QR Codes.</p>}
+        {saved && <WaitersSection slug={store.slug} />}
         {saved && (
           <a href="/admin/garcom" className="card flex items-center justify-between p-5 hover:ring-stone-300">
             <span>
