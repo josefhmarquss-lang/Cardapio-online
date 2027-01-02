@@ -17,6 +17,16 @@ const STEPS = [
   { title: "Pagamento", icon: Wallet },
 ] as const;
 const DAYS = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
+const DAY_FULL = ["Domingo", "Segunda-feira", "Terça-feira", "Quarta-feira", "Quinta-feira", "Sexta-feira", "Sábado"];
+const WEEK_ORDER = [1, 2, 3, 4, 5, 6, 0];
+
+function hoursSummary(hours: { open: string; close: string; closed: boolean }[]) {
+  const open = hours.filter((h) => !h.closed);
+  const closedDays = hours.map((h, d) => (h.closed ? DAYS[d] : null)).filter(Boolean);
+  const same = open.every((h) => h.open === open[0].open && h.close === open[0].close);
+  const base = same && open[0] ? `Abre ${open[0].open} às ${open[0].close}` : "Horário diferente por dia";
+  return closedDays.length ? `${base} · fecha ${closedDays.join(", ")}` : base;
+}
 
 /** Passo a passo depois do cadastro: deixa a loja pronta para receber pedidos. */
 export function SetupWizard({ store, productCount, importEnabled, initialStep, imported, importFailed }: { store: Store; productCount: number; importEnabled: boolean; initialStep: number; imported: number; importFailed: boolean }) {
@@ -36,7 +46,10 @@ export function SetupWizard({ store, productCount, importEnabled, initialStep, i
     address_neighborhood: store.address_neighborhood,
     address_city: store.address_city,
     address_state: store.address_state,
-    days: DAYS.map((_, d) => !(store.opening_hours.find((h) => h.day === d)?.closed ?? false)),
+    hours: DAYS.map((_, d) => {
+      const h = store.opening_hours.find((x) => x.day === d);
+      return { open: h?.open ?? firstOpen.open, close: h?.close ?? firstOpen.close, closed: h?.closed ?? false };
+    }),
     open: firstOpen.open,
     close: firstOpen.close,
     fee: centsToInput(store.delivery_fee_cents),
@@ -103,9 +116,10 @@ export function SetupWizard({ store, productCount, importEnabled, initialStep, i
       };
     }
     if (s === 1) {
-      if (!v.days.some(Boolean)) return "Marque pelo menos um dia de funcionamento.";
-      if (!/^\d{2}:\d{2}$/.test(v.open) || !/^\d{2}:\d{2}$/.test(v.close)) return "Informe o horário de abrir e de fechar.";
-      return { opening_hours: v.days.map((on, day) => ({ day, open: v.open, close: v.close, closed: !on })), open_mode: "auto" };
+      if (v.hours.every((h) => h.closed)) return "Deixe pelo menos um dia aberto.";
+      const bad = v.hours.findIndex((h) => !h.closed && (!/^\d{2}:\d{2}$/.test(h.open) || !/^\d{2}:\d{2}$/.test(h.close)));
+      if (bad >= 0) return `Informe o horário de abrir e de fechar de ${DAY_FULL[bad]}.`;
+      return { opening_hours: v.hours.map((h, day) => ({ day, ...h })), open_mode: "auto" };
     }
     if (s === 3) {
       return {
@@ -240,31 +254,50 @@ export function SetupWizard({ store, productCount, importEnabled, initialStep, i
         )}
 
         {step === 1 && (
-          <Card title="Quando sua loja abre?" hint="Fora desse horário o cardápio mostra que a loja está fechada. Dá para ter horários diferentes por dia depois, em Loja.">
-            <span className="label">Dias de funcionamento</span>
-            <div className="mb-5 grid grid-cols-7 gap-1.5">
-              {DAYS.map((d, i) => (
-                <button
-                  key={d}
-                  type="button"
-                  aria-pressed={v.days[i]}
-                  onClick={() => set("days", v.days.map((x, j) => (j === i ? !x : x)))}
-                  className={`rounded-xl py-2.5 text-sm font-bold transition ${v.days[i] ? "bg-orange-600 text-white shadow-sm" : "bg-stone-100 text-stone-500"}`}
-                >
-                  {d}
-                </button>
-              ))}
-            </div>
-            <div className="grid grid-cols-2 gap-3">
-              <div>
-                <label className="label">Abre às</label>
-                <input className="field" type="time" value={v.open} onChange={(e) => set("open", e.target.value)} />
+          <Card title="Quando sua loja abre?" hint="Fora desse horário o cardápio mostra que a loja está fechada.">
+            <div className="rounded-2xl bg-stone-50 p-4">
+              <span className="label">Mesmo horário para todos os dias</span>
+              <div className="flex items-end gap-2">
+                <TimeSelect label="Abre às" value={v.open} onChange={(x) => set("open", x)} />
+                <span className="pb-3 text-sm text-stone-500">às</span>
+                <TimeSelect label="Fecha às" value={v.close} onChange={(x) => set("close", x)} />
               </div>
-              <div>
-                <label className="label">Fecha às</label>
-                <input className="field" type="time" value={v.close} onChange={(e) => set("close", e.target.value)} />
-              </div>
+              <button type="button" onClick={() => set("hours", v.hours.map((h) => ({ ...h, open: v.open, close: v.close })))} className="btn-outline mt-3 w-full py-2 text-sm">
+                Aplicar a todos os dias
+              </button>
             </div>
+            <p className="mb-2 mt-5 text-sm font-semibold text-stone-700">Algum dia é diferente? Ajuste aqui:</p>
+            <ul className="divide-y divide-stone-100">
+              {WEEK_ORDER.map((d) => {
+                const h = v.hours[d];
+                const upd = (patch: Partial<typeof h>) => set("hours", v.hours.map((x, j) => (j === d ? { ...x, ...patch } : x)));
+                return (
+                  <li key={d} className="flex items-center gap-2 py-2.5">
+                    <span className={`w-[3.75rem] shrink-0 text-sm font-bold ${h.closed ? "text-stone-400" : ""}`}>{DAY_FULL[d].split("-")[0]}</span>
+                    <button
+                      type="button"
+                      role="switch"
+                      aria-checked={!h.closed}
+                      aria-label={`${DAY_FULL[d]} aberto`}
+                      onClick={() => upd({ closed: !h.closed })}
+                      className={`relative h-6 w-11 shrink-0 rounded-full transition ${h.closed ? "bg-stone-300" : "bg-emerald-500"}`}
+                    >
+                      <span className={`absolute top-0.5 size-5 rounded-full bg-white shadow transition-all ${h.closed ? "left-0.5" : "left-[22px]"}`} />
+                    </button>
+                    {h.closed ? (
+                      <span className="flex-1 text-sm text-stone-400">Fechado</span>
+                    ) : (
+                      <div className="flex min-w-0 flex-1 items-center gap-1">
+                        <TimeSelect small label={`${DAY_FULL[d]} abre`} value={h.open} onChange={(x) => upd({ open: x })} />
+                        <span className="text-xs text-stone-400">às</span>
+                        <TimeSelect small label={`${DAY_FULL[d]} fecha`} value={h.close} onChange={(x) => upd({ close: x })} />
+                      </div>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+            <p className="hint mt-2">Fecha depois da meia-noite? Pode colocar, por exemplo, 18:00 às 02:00.</p>
           </Card>
         )}
 
@@ -388,7 +421,7 @@ export function SetupWizard({ store, productCount, importEnabled, initialStep, i
               </a>
               <ul className="grid gap-2 text-left text-sm text-stone-600">
                 <Done ok={v.delivery_enabled || v.pickup_enabled} text={[v.delivery_enabled && "Delivery", v.pickup_enabled && "Retirada"].filter(Boolean).join(" e ") || "Forma de venda"} icon={MapPin} />
-                <Done ok text={`Abre ${v.open} às ${v.close}`} icon={Clock} />
+                <Done ok text={hoursSummary(v.hours)} icon={Clock} />
                 <Done ok={productCount > 0} text={productCount > 0 ? `${productCount} produtos no cardápio` : "Cardápio ainda sem produtos"} icon={UtensilsCrossed} />
                 <Done ok text={v.delivery_enabled ? `Entrega ${parseMoney(v.fee) ? money(parseMoney(v.fee)) : "grátis"}` : "Só retirada"} icon={Bike} />
                 <Done ok={v.pay_pix || v.pay_cash || v.pay_card} text={[v.pay_pix && "Pix", v.pay_cash && "Dinheiro", v.pay_card && "Cartão"].filter(Boolean).join(", ")} icon={CreditCard} />
@@ -462,5 +495,20 @@ function Done({ ok, text, icon: Icon }: { ok: boolean; text: string; icon: typeo
       <span className="flex-1">{text}</span>
       {ok ? <Check className="size-4 text-emerald-600" /> : <span className="text-xs font-semibold text-amber-600">depois</span>}
     </li>
+  );
+}
+
+const TIMES = Array.from({ length: 48 }, (_, i) => `${String(Math.floor(i / 2)).padStart(2, "0")}:${i % 2 ? "30" : "00"}`);
+
+function TimeSelect({ label, value, onChange, small }: { label: string; value: string; onChange: (v: string) => void; small?: boolean }) {
+  const opts = TIMES.includes(value) ? TIMES : [...TIMES, value].sort();
+  return (
+    <select aria-label={label} className={`field w-full min-w-0 tabular-nums ${small ? "px-2 py-2 text-sm" : ""}`} value={value} onChange={(e) => onChange(e.target.value)}>
+      {opts.map((t) => (
+        <option key={t} value={t}>
+          {t}
+        </option>
+      ))}
+    </select>
   );
 }
