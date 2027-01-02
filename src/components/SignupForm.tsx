@@ -300,7 +300,7 @@ export function SignupForm({ initialPlan, initialCycle = "monthly", trialDays, f
   );
 }
 
-type Extracted = { categories: { name: string; products: { name: string; description: string; price_cents: number; sizes: { name: string; price_cents: number }[] }[] }[] };
+type Extracted = { categories: { name: string; products: { name: string; description: string; price_cents: number; sizes: { name: string; price_cents: number }[]; extras?: { name: string; max: number; free: number; items: { name: string; price_cents: number }[] }[] }[] }[] };
 
 /** Lê as fotos e grava os produtos na loja recém-criada. Devolve quantos produtos entraram. */
 async function importMenu(photos: File[]): Promise<number> {
@@ -319,6 +319,15 @@ async function importMenu(photos: File[]): Promise<number> {
           description: p.description.trim().slice(0, 500),
           price_cents: Math.max(0, p.price_cents),
           sizes: p.sizes.filter((z) => z.name.trim()).slice(0, 12).map((z) => ({ name: z.name.trim().slice(0, 60), price_cents: Math.max(0, z.price_cents) })),
+          extras: (p.extras ?? [])
+            .map((g) => ({
+              name: g.name.trim().slice(0, 60),
+              max: Math.min(50, Math.max(0, g.max)),
+              free: Math.min(50, Math.max(0, g.free)),
+              items: g.items.filter((it) => it.name.trim()).slice(0, 60).map((it) => ({ name: it.name.trim().slice(0, 60), price_cents: Math.max(0, it.price_cents) })),
+            }))
+            .filter((g) => g.name && g.items.length)
+            .slice(0, 6),
         })),
     }))
     .filter((c) => c.name && c.products.length);

@@ -8,9 +8,10 @@ import { photoForReading } from "./api";
 import { useToast } from "./ui";
 
 type Size = { name: string; price_cents: number };
-type Item = { name: string; description: string; price: string; sizes: Size[] };
+type Extra = { name: string; max: number; free: number; items: Size[] };
+type Item = { name: string; description: string; price: string; sizes: Size[]; extras: Extra[] };
 type Cat = { name: string; products: Item[] };
-type Extracted = { categories: { name: string; products: { name: string; description: string; price_cents: number; sizes: Size[] }[] }[] };
+type Extracted = { categories: { name: string; products: { name: string; description: string; price_cents: number; sizes: Size[]; extras?: Extra[] }[] }[] };
 
 /** Botão + janela: tira foto do cardápio de papel, a IA lê e o dono revisa antes de salvar. */
 export function MenuImporter({ enabled, primary = false }: { enabled: boolean; primary?: boolean }) {
@@ -54,7 +55,7 @@ export function MenuImporter({ enabled, primary = false }: { enabled: boolean; p
           .filter((c) => c.products.length)
           .map((c) => ({
             name: c.name,
-            products: c.products.map((p) => ({ name: p.name, description: p.description, price: centsToInput(p.price_cents), sizes: p.sizes })),
+            products: c.products.map((p) => ({ name: p.name, description: p.description, price: centsToInput(p.price_cents), sizes: p.sizes, extras: p.extras ?? [] })),
           })),
       );
     } catch (e) {
@@ -76,7 +77,7 @@ export function MenuImporter({ enabled, primary = false }: { enabled: boolean; p
             name: c.name.trim(),
             products: c.products
               .filter((p) => p.name.trim())
-              .map((p) => ({ name: p.name.trim(), description: p.description.trim(), price_cents: parseMoney(p.price), sizes: p.sizes })),
+              .map((p) => ({ name: p.name.trim(), description: p.description.trim(), price_cents: parseMoney(p.price), sizes: p.sizes, extras: p.extras })),
           })),
       };
       const res = await fetch("/api/admin/menu-import/apply", {
@@ -273,6 +274,12 @@ export function MenuImporter({ enabled, primary = false }: { enabled: boolean; p
                           Tamanhos: {p.sizes.map((s) => `${s.name} ${money(s.price_cents)}`).join(" · ")}
                         </p>
                       )}
+                      {p.extras.map((g, gi) => (
+                        <p key={gi} className="mt-1 text-xs text-stone-600">
+                          {g.name}
+                          {g.free > 0 ? ` (${g.free} inclusos)` : ""}: {g.items.map((s) => (s.price_cents ? `${s.name} +${money(s.price_cents)}` : s.name)).join(" · ")}
+                        </p>
+                      ))}
                     </li>
                   ))}
                 </ul>
