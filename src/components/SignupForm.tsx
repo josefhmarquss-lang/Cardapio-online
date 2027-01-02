@@ -1,13 +1,16 @@
 "use client";
 
-import { Check, Eye, EyeOff, Loader2 } from "lucide-react";
-import { useEffect, useState } from "react";
+import { Camera, Check, Eye, EyeOff, Loader2, X } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { photoForReading } from "@/components/admin/api";
 import { slugifyClient } from "@/components/admin/slug";
 import { money, onlyDigits } from "@/lib/format";
 import { annualPerMonth, annualSavings, isPromoChoice, PLANS, priceOf, PROMO, type Cycle, type PlanId } from "@/lib/plans";
 import { publicHost } from "@/lib/public-url";
 
-export function SignupForm({ initialPlan, initialCycle = "monthly", trialDays, firstDue, promo = false }: { initialPlan: PlanId; initialCycle?: Cycle; trialDays: number; firstDue: string; promo?: boolean }) {
+const MAX_PHOTOS = 10;
+
+export function SignupForm({ initialPlan, initialCycle = "monthly", trialDays, firstDue, promo = false, photoImport = false }: { initialPlan: PlanId; initialCycle?: Cycle; trialDays: number; firstDue: string; promo?: boolean; photoImport?: boolean }) {
   const [plan, setPlan] = useState<PlanId>(initialPlan);
   const [cycle, setCycle] = useState<Cycle>(initialCycle);
   const [f, setF] = useState({ store_name: "", slug: "", whatsapp: "", owner_name: "", email: "", password: "" });
@@ -16,6 +19,9 @@ export function SignupForm({ initialPlan, initialCycle = "monthly", trialDays, f
   const [accepted, setAccepted] = useState(false);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [stage, setStage] = useState("");
+  const [photos, setPhotos] = useState<File[]>([]);
+  const photoInput = useRef<HTMLInputElement>(null);
   const [origin, setOrigin] = useState("");
   useEffect(() => setOrigin(publicHost()), []);
 
@@ -43,10 +49,18 @@ export function SignupForm({ initialPlan, initialCycle = "monthly", trialDays, f
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error || "Não foi possível concluir o cadastro.");
-      window.location.href = data.redirect;
+      let redirect: string = data.redirect;
+      if (photos.length) {
+        // a conta já existe: se a leitura falhar, o dono importa depois pelo painel
+        setStage("Lendo seu cardápio...");
+        const created = await importMenu(photos).catch(() => -1);
+        redirect = created > 0 ? `/admin/produtos?importados=${created}` : created === 0 ? redirect : "/admin/produtos?importar=falhou";
+      }
+      window.location.href = redirect;
     } catch (err) {
       setError(err instanceof Error ? err.message : "Erro de conexão.");
       setBusy(false);
+      setStage("");
     }
   }
 
@@ -75,8 +89,46 @@ export function SignupForm({ initialPlan, initialCycle = "monthly", trialDays, f
           </div>
         </section>
 
+        {photoImport && (
+          <section className="card space-y-3 p-6">
+            <h2 className="font-bold">
+              2. Foto do cardápio <span className="font-normal text-stone-500">(opcional)</span>
+            </h2>
+            <p className="text-sm text-stone-600">Mande a foto do seu cardápio de papel. A gente lê os produtos e os preços, e o seu cardápio já abre pronto. Você revisa tudo depois no painel.</p>
+            <input
+              ref={photoInput}
+              type="file"
+              accept="image/*"
+              multiple
+              className="hidden"
+              onChange={(e) => {
+                const picked = Array.from(e.target.files ?? []);
+                setPhotos((cur) => [...cur, ...picked].slice(0, MAX_PHOTOS));
+                e.target.value = "";
+              }}
+            />
+            {photos.length > 0 && (
+              <ul className="flex flex-wrap gap-2">
+                {photos.map((p, i) => (
+                  <li key={`${p.name}-${i}`} className="flex items-center gap-1.5 rounded-full bg-stone-100 py-1 pl-3 pr-1.5 text-sm text-stone-700">
+                    Foto {i + 1}
+                    <button type="button" aria-label={`Remover foto ${i + 1}`} onClick={() => setPhotos((cur) => cur.filter((_, j) => j !== i))} className="rounded-full p-0.5 text-stone-500 hover:bg-stone-200">
+                      <X className="size-3.5" />
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+            {photos.length < MAX_PHOTOS && (
+              <button type="button" onClick={() => photoInput.current?.click()} className="flex w-full items-center justify-center gap-2 rounded-xl border-2 border-dashed border-stone-300 py-4 text-sm font-semibold text-stone-700 hover:border-orange-400 hover:text-orange-600">
+                <Camera className="size-5" /> {photos.length ? "Adicionar outra página" : "Tirar foto ou escolher da galeria"}
+              </button>
+            )}
+          </section>
+        )}
+
         <section className="card space-y-4 p-6">
-          <h2 className="font-bold">2. Seus dados de acesso</h2>
+          <h2 className="font-bold">{photoImport ? 3 : 2}. Seus dados de acesso</h2>
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="sm:col-span-2">
               <label className="label">Nome completo</label>
@@ -109,7 +161,7 @@ export function SignupForm({ initialPlan, initialCycle = "monthly", trialDays, f
 
         <section className="card space-y-4 p-6">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <h2 className="font-bold">3. Escolha o plano</h2>
+            <h2 className="font-bold">{photoImport ? 4 : 3}. Escolha o plano</h2>
             <CycleToggle cycle={cycle} onChange={setCycle} />
           </div>
           <div className="grid gap-3 sm:grid-cols-2">
@@ -194,7 +246,7 @@ export function SignupForm({ initialPlan, initialCycle = "monthly", trialDays, f
           </label>
           {error && <p role="alert" className="rounded-xl bg-red-50 p-3 text-sm font-medium text-red-700">{error}</p>}
           <button className="btn-primary w-full py-3 text-[15px]" disabled={busy}>
-            {busy && <Loader2 className="size-4 animate-spin" />} Criar meu cardápio
+            {busy && <Loader2 className="size-4 animate-spin" />} {stage || "Criar meu cardápio"}
           </button>
           <p className="text-xs text-stone-500">
             Pagamento por Pix, boleto ou cartão, processado pelo Mercado Pago. Sem fidelidade.
@@ -203,6 +255,35 @@ export function SignupForm({ initialPlan, initialCycle = "monthly", trialDays, f
       </aside>
     </form>
   );
+}
+
+type Extracted = { categories: { name: string; products: { name: string; description: string; price_cents: number; sizes: { name: string; price_cents: number }[] }[] }[] };
+
+/** Lê as fotos e grava os produtos na loja recém-criada. Devolve quantos produtos entraram. */
+async function importMenu(photos: File[]): Promise<number> {
+  const fd = new FormData();
+  for (const [i, f] of photos.entries()) fd.append("files", await photoForReading(f), `pagina-${i + 1}.jpg`);
+  const read = await fetch("/api/admin/menu-import", { method: "POST", body: fd });
+  if (!read.ok) throw new Error("leitura");
+  const menu = (await read.json()) as Extracted;
+  const categories = menu.categories
+    .map((c) => ({
+      name: c.name.trim().slice(0, 60),
+      products: c.products
+        .filter((p) => p.name.trim())
+        .map((p) => ({
+          name: p.name.trim().slice(0, 80),
+          description: p.description.trim().slice(0, 500),
+          price_cents: Math.max(0, p.price_cents),
+          sizes: p.sizes.filter((z) => z.name.trim()).slice(0, 12).map((z) => ({ name: z.name.trim().slice(0, 60), price_cents: Math.max(0, z.price_cents) })),
+        })),
+    }))
+    .filter((c) => c.name && c.products.length);
+  if (!categories.length) return 0;
+  const save = await fetch("/api/admin/menu-import/apply", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ categories }) });
+  if (!save.ok) throw new Error("gravar");
+  const data = (await save.json()) as { created?: number };
+  return data.created ?? 0;
 }
 
 export function CycleToggle({ cycle, onChange, dark = false }: { cycle: Cycle; onChange: (c: Cycle) => void; dark?: boolean }) {

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { SignupForm } from "@/components/SignupForm";
+import { menuImportConfigured } from "@/lib/menu-import";
 import { promoOpen } from "@/lib/repo/billing";
 import { Track } from "@/components/analytics/Track";
 import { SiteFooter } from "@/components/legal/SiteFooter";
@@ -53,7 +54,7 @@ export default async function SignupPage(props: PageProps<"/assinar">) {
             ))}
         </ul>
         {asaasConfigured() ? (
-          <SignupForm promo={promoOpen()} initialPlan={plano} initialCycle={ciclo} trialDays={TRIAL_DAYS} firstDue={formatYmd(addDays(todayYmd(), TRIAL_DAYS))} />
+          <SignupForm photoImport={menuImportConfigured()} promo={promoOpen()} initialPlan={plano} initialCycle={ciclo} trialDays={TRIAL_DAYS} firstDue={formatYmd(addDays(todayYmd(), TRIAL_DAYS))} />
         ) : (
           <div className="card mt-8 max-w-xl p-6">
             <p className="font-semibold">O cadastro online ainda não está disponível.</p>
