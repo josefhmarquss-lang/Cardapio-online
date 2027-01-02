@@ -10,6 +10,32 @@ import { promoOpen } from "@/lib/repo/billing";
 import { menuImportConfigured } from "@/lib/menu-import";
 import { whatsappNumber } from "@/lib/format";
 
+const STEPS_HOW = [
+  { title: "Crie sua conta", text: "Nome da loja, WhatsApp e seus dados de acesso. Leva 1 minuto." },
+  { title: "Mande a foto do cardápio", text: "Tire uma foto do seu cardápio de papel: a gente lê produtos e preços e monta tudo." },
+  { title: "Configure em 5 etapas", text: "Endereço pelo CEP, horário, taxa de entrega e Pix, com o passo a passo guiando você." },
+  { title: "Divulgue o link", text: "Coloque na bio do Instagram e no status do WhatsApp. Os pedidos começam a chegar." },
+];
+
+const FEATURES = [
+  { emoji: "📲", title: "Pedido pronto no WhatsApp", text: "Itens, adicionais, endereço, pagamento e total numa mensagem só. Nada de anotar à mão." },
+  { emoji: "🔔", title: "Painel de pedidos com alerta", text: "Cada pedido chega numerado, com som, para você acompanhar do preparo à entrega." },
+  { emoji: "💠", title: "Pix com QR Code no valor certo", text: "O cliente paga direto na sua conta. O dinheiro não passa pela gente." },
+  { emoji: "📸", title: "Cardápio montado pela foto", text: "Mande a foto do cardápio de papel e os produtos entram sozinhos, com preço.", photo: true },
+  { emoji: "🛵", title: "Taxa por bairro e pedido mínimo", text: "Cobre uma taxa única ou uma por bairro. Retirada no local também." },
+  { emoji: "🕒", title: "Horário automático", text: "O cardápio abre e fecha sozinho no seu horário. Fora dele, o cliente vê que a loja está fechada." },
+  { emoji: "🍕", title: "Tamanhos e adicionais", text: "Pizza meio a meio, borda, ponto da carne, bebida gelada: do jeito que sua loja vende." },
+  { emoji: "🎨", title: "A cara da sua loja", text: "Sua logo, suas cores e suas fotos. Um link só seu para divulgar." },
+  { emoji: "📱", title: "Funciona no celular", text: "Você controla tudo pelo celular. O cliente não baixa nada e não cria conta." },
+];
+
+const TRUST: [string, string][] = [
+  ["0%", "de comissão por pedido"],
+  [`${TRIAL_DAYS} dias`, "grátis para testar"],
+  ["Sem fidelidade", "cancele quando quiser"],
+  ["Suporte", "pelo WhatsApp, com gente de verdade"],
+];
+
 const FAQ_BASE: [string, string][] = [
   ["Preciso baixar algum aplicativo?", "Não. Você usa o painel pelo navegador do celular ou do computador. Se quiser, dá para adicionar o painel à tela inicial do celular, como um app."],
   ["O cliente precisa instalar alguma coisa?", "Não. Ele abre o seu link no navegador do celular (Android ou iPhone), escolhe e envia o pedido. Não precisa baixar app nem criar conta."],
@@ -264,6 +290,56 @@ export default function Home() {
               </div>
             </div>
             <p className="mt-3 text-center text-xs text-stone-400">Exemplo ilustrativo de pedido</p>
+          </div>
+        </div>
+      </section>
+
+      {/* ---------- passo a passo ---------- */}
+      <section id="passo-a-passo" className="mx-auto max-w-6xl px-5 py-16 lg:py-24">
+        <div className="max-w-2xl">
+          <p className="text-sm font-bold uppercase tracking-wider text-orange-600">Passo a passo</p>
+          <h2 className="mt-2 text-3xl font-extrabold tracking-tight sm:text-4xl">Sua loja no ar em poucos minutos</h2>
+          <p className="mt-3 text-stone-600">Sem técnico, sem instalar nada. O próprio sistema vai te guiando em cada etapa.</p>
+        </div>
+        <ol className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          {STEPS_HOW.map((st, i) => (
+            <li key={st.title} className="relative rounded-3xl border border-stone-200 bg-white p-6">
+              <span className="grid size-10 place-items-center rounded-full bg-orange-600 text-lg font-extrabold text-white">{i + 1}</span>
+              <h3 className="mt-4 text-lg font-bold">{st.title}</h3>
+              <p className="mt-1.5 text-stone-600">{i === 1 && !photoImport ? "Cadastre seus produtos com preço, foto, tamanhos e adicionais." : st.text}</p>
+            </li>
+          ))}
+        </ol>
+        <div className="mt-8">
+          <a href={cta} className="inline-flex items-center gap-2 rounded-2xl bg-orange-600 px-6 py-3.5 font-bold text-white hover:bg-orange-500">
+            {ctaLabel} <ArrowRight className="size-4" />
+          </a>
+        </div>
+      </section>
+
+      {/* ---------- funções ---------- */}
+      <section id="funcoes" className="bg-stone-50">
+        <div className="mx-auto max-w-6xl px-5 py-16 lg:py-24">
+          <div className="max-w-2xl">
+            <p className="text-sm font-bold uppercase tracking-wider text-orange-600">Funções</p>
+            <h2 className="mt-2 text-3xl font-extrabold tracking-tight sm:text-4xl">Tudo o que o seu delivery precisa, num lugar só</h2>
+          </div>
+          <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {FEATURES.filter((f) => photoImport || !f.photo).map((f) => (
+              <div key={f.title} className="rounded-3xl bg-white p-6 shadow-sm ring-1 ring-stone-200/70">
+                <span className="grid size-11 place-items-center rounded-2xl bg-orange-50 text-2xl">{f.emoji}</span>
+                <h3 className="mt-4 font-bold">{f.title}</h3>
+                <p className="mt-1 text-sm text-stone-600">{f.text}</p>
+              </div>
+            ))}
+          </div>
+          <div className="mt-10 grid gap-3 rounded-3xl bg-stone-950 p-6 text-white sm:grid-cols-4 sm:p-8">
+            {TRUST.map(([big, small]) => (
+              <div key={big}>
+                <p className="text-2xl font-extrabold text-orange-400">{big}</p>
+                <p className="text-sm text-stone-300">{small}</p>
+              </div>
+            ))}
           </div>
         </div>
       </section>
