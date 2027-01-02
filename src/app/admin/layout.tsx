@@ -4,7 +4,7 @@ import type { Metadata, Viewport } from "next";
 export const metadata: Metadata = {
   manifest: "/app/painel.webmanifest",
   icons: { apple: "/app/apple-touch-icon.png" },
-  appleWebApp: { capable: true, title: "Meu Painel", statusBarStyle: "default" },
+  appleWebApp: { capable: true, title: "Seu Cardápio Online", statusBarStyle: "default" },
 };
 
 export const viewport: Viewport = { themeColor: "#ffffff", viewportFit: "cover" };

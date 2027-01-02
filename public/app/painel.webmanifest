@@ -1,6 +1,6 @@
 {
-  "name": "Cardápio Pronto — Painel da loja",
-  "short_name": "Meu Painel",
+  "name": "Seu Cardápio Online — Painel da loja",
+  "short_name": "Seu Cardápio Online",
   "description": "Pedidos, produtos e configurações da sua loja.",
   "id": "/admin",
   "start_url": "/admin",
@@ -11,8 +11,50 @@
   "theme_color": "#ffffff",
   "lang": "pt-BR",
   "icons": [
-    { "src": "/app/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
-    { "src": "/app/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
-    { "src": "/app/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+    {
+      "src": "/app/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/app/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/app/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Garçom",
+      "short_name": "Garçom",
+      "description": "Mesas, lançar pedido e fechar conta",
+      "url": "/admin/garcom",
+      "icons": [
+        {
+          "src": "/app/icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Pedidos",
+      "short_name": "Pedidos",
+      "url": "/admin",
+      "icons": [
+        {
+          "src": "/app/icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    }
   ]
 }
