@@ -57,6 +57,17 @@ const SALGADO: Rule[] = [
   { re: /salgad/, img: "salgado-mix" },
 ];
 
+// lanches e pratos (ilustrações em /demo/prato-*.webp)
+const PRATO: Rule[] = [
+  { re: /estrogonofe|strogonoff|stroganoff|estrogonoff/, img: "prato-pf-estrogonofe.webp" },
+  { re: /espetinho|espeto|churrasquinho/, img: "prato-espetinho.webp" },
+  { re: /porcao|porcoes|batata frita|fritas|isca|calabresa acebolada|frango a passarinho/, img: "prato-porcao.webp" },
+  { re: /x[- ]?(tudo|bacon|salada|egg|burguer|burger|frango|calabresa)|hamburguer|burger|lanche|sanduiche/, img: "prato-x-tudo.webp" },
+  { re: /\bpf\b|prato feito|prato executivo|executivo|marmita|marmitex|quentinha/, img: "prato-almoco.webp" },
+  { re: /almoco|refeicao|prato do dia|feijoada|parmegiana|bife|file/, img: "prato-almoco.webp" },
+  { re: /merenda|cafe da manha|misto quente|pao na chapa|tapioca|cuscuz/, img: "prato-merenda.webp" },
+];
+
 const pick = (rules: Rule[], s: string) => rules.find((r) => r.re.test(s))?.img;
 
 export function stockPhotoFor(name: string, description: string, category: string): string | null {
@@ -73,7 +84,8 @@ export function stockPhotoFor(name: string, description: string, category: strin
   } else if (/salgad|pastel|pasteis|esfiha|esfirra|coxinha|kibe|quibe|frito|assado|festa/.test(cat)) {
     img = pick(SALGADO, n) ?? pick(SALGADO, all) ?? "salgado-mix";
   } else {
-    img = pick(SALGADO, n) ?? pick(DRINK, n) ?? pick(DESSERT, n);
+    img = pick(PRATO, n) ?? pick(SALGADO, n) ?? pick(DRINK, n) ?? pick(DESSERT, n) ?? pick(PRATO, `${all} ${cat}`);
   }
-  return img ? `/demo/${img}.svg` : null;
+  if (!img) return null;
+  return img.includes(".") ? `/demo/${img}` : `/demo/${img}.svg`;
 }
