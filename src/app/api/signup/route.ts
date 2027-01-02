@@ -47,5 +47,5 @@ export const POST = route(async (req) => {
     url: "/super",
     tag: `conta-${storeId}`,
   });
-  return json({ ok: true, redirect: "/admin?bemvindo=1" }, { status: 201 });
+  return json({ ok: true, redirect: "/admin/configurar" }, { status: 201 });
 });
