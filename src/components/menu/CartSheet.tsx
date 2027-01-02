@@ -36,6 +36,7 @@ export function CartSheet({
   closedMessage,
   setQty,
   clear,
+  table,
 }: {
   open: boolean;
   onClose: () => void;
@@ -46,6 +47,7 @@ export function CartSheet({
   closedMessage: string;
   setQty: (key: string, qty: number) => void;
   clear: () => void;
+  table?: string;
 }) {
   const [step, setStep] = useState<"cart" | "checkout" | "done">("cart");
   const [placed, setPlaced] = useState<Order | null>(null);
@@ -93,6 +95,7 @@ export function CartSheet({
           store={store}
           lines={lines}
           subtotal={subtotal}
+          table={table}
           onPlaced={(o) => {
             setPlaced(o);
             setStep("done");
@@ -202,15 +205,17 @@ function Checkout({
   lines,
   subtotal,
   onPlaced,
+  table,
 }: {
   store: PublicStore;
   lines: CartLine[];
   subtotal: number;
   onPlaced: (o: Order) => void;
+  table?: string;
 }) {
   const storageKey = `cliente:${store.slug}`;
   const [c, setC] = useState<Customer>(EMPTY_CUSTOMER);
-  const [fulfillment, setFulfillment] = useState<Fulfillment>(store.delivery_enabled ? "delivery" : "pickup");
+  const [fulfillment, setFulfillment] = useState<Fulfillment>(table || !store.delivery_enabled ? "pickup" : "delivery");
   const payments = (["pix", "cash", "card"] as PaymentMethod[]).filter(
     (m) => ({ pix: store.pay_pix, cash: store.pay_cash, card: store.pay_card })[m],
   );
@@ -236,7 +241,7 @@ function Checkout({
 
   const valid = useMemo(() => {
     if (c.name.trim().length < 2) return "Informe seu nome.";
-    if (onlyDigits(c.phone).length < 10) return "Informe um telefone com DDD.";
+    if (!table && onlyDigits(c.phone).length < 10) return "Informe um telefone com DDD.";
     if (fulfillment === "delivery") {
       if (store.delivery_zones.length && !zone) return "Selecione seu bairro.";
       if (!store.delivery_zones.length && !c.neighborhood.trim()) return "Informe seu bairro.";
@@ -244,7 +249,7 @@ function Checkout({
     }
     if (belowMin) return `Pedido mínimo para entrega: ${money(store.min_order_cents)}.`;
     return "";
-  }, [c, fulfillment, zone, store, belowMin]);
+  }, [c, fulfillment, zone, store, belowMin, table]);
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -271,6 +276,7 @@ function Checkout({
           payment_method: payment,
           change_for_cents: payment === "cash" && changeFor ? parseMoney(changeFor) : null,
           notes,
+          table,
           items: lines.map((l) => ({ product_id: l.product_id, quantity: l.quantity, option_ids: l.option_ids, notes: l.notes })),
         }),
       });
@@ -290,8 +296,18 @@ function Checkout({
       <section className="space-y-3">
         <h3 className="font-bold">Seus dados</h3>
         <input className="pfield" placeholder="Seu nome" value={c.name} onChange={set("name")} autoComplete="name" maxLength={80} />
-        <input className="pfield" placeholder="WhatsApp / telefone com DDD" value={c.phone} onChange={set("phone")} inputMode="tel" autoComplete="tel" maxLength={20} />
+        {table ? null : <input className="pfield" placeholder="WhatsApp / telefone com DDD" value={c.phone} onChange={set("phone")} inputMode="tel" autoComplete="tel" maxLength={20} />}
       </section>
+
+      {table && (
+        <section className="flex items-center gap-3 rounded-xl bg-brand/5 p-4 ring-2 ring-brand/30">
+          <span className="grid size-12 shrink-0 place-items-center rounded-xl bg-brand text-xl font-extrabold text-brand-fg">{table}</span>
+          <div>
+            <p className="font-bold">Pedido na mesa {table}</p>
+            <p className="text-sm text-stone-600">Seu pedido vai direto para a cozinha. É só aguardar na mesa.</p>
+          </div>
+        </section>
+      )}
 
       {fulfillment === "delivery" && (
         <section className="space-y-3">
@@ -317,7 +333,7 @@ function Checkout({
         </section>
       )}
 
-      {store.delivery_enabled && store.pickup_enabled && (
+      {!table && store.delivery_enabled && store.pickup_enabled && (
         <section className="space-y-3">
           <h3 className="font-bold">Como quer receber?</h3>
           <div className="grid grid-cols-2 gap-2">
@@ -342,7 +358,7 @@ function Checkout({
         </section>
       )}
 
-      {fulfillment === "pickup" && (
+      {!table && fulfillment === "pickup" && (
         <section className="rounded-xl bg-stone-50 p-4 text-sm">
           <p className="font-bold">Retirada no local</p>
           <p className="mt-1 text-stone-600">
@@ -378,7 +394,7 @@ function Checkout({
         {payment === "cash" && (
           <input className="pfield" placeholder="Troco para quanto? (opcional)" value={changeFor} onChange={(e) => setChangeFor(e.target.value)} inputMode="decimal" />
         )}
-        {payment === "card" && <p className="text-sm text-stone-500">A maquininha é levada na entrega (ou disponível no balcão).</p>}
+        {payment === "card" && <p className="text-sm text-stone-500">{table ? "A maquininha é levada até a sua mesa." : "A maquininha é levada na entrega (ou disponível no balcão)."}</p>}
         {payment === "pix" && (
           <p className="text-sm text-stone-500">Os dados do Pix aparecem após enviar o pedido. O pagamento é feito direto para a loja.</p>
         )}
@@ -386,7 +402,7 @@ function Checkout({
 
       <section className="space-y-2">
         <h3 className="font-bold">Observações do pedido</h3>
-        <textarea className="pfield resize-none" rows={2} placeholder="Ex.: interfone quebrado, ligar ao chegar…" value={notes} onChange={(e) => setNotes(e.target.value.slice(0, 300))} />
+        <textarea className="pfield resize-none" rows={2} placeholder={table ? "Ex.: sem cebola, trazer junto com a bebida…" : "Ex.: interfone quebrado, ligar ao chegar…"} value={notes} onChange={(e) => setNotes(e.target.value.slice(0, 300))} />
       </section>
 
       <section className="space-y-1.5 rounded-xl bg-stone-50 p-4 text-sm">
@@ -446,7 +462,12 @@ function Done({ store, order }: { store: PublicStore; order: Order }) {
         </div>
         <h3 className="mt-3 text-xl font-extrabold">Pedido #{order.number} registrado</h3>
         <p className="mt-1 text-stone-600">
-          {showPix ? (
+          {order.table_label ? (
+            <>
+              Seu pedido já chegou para <strong>{store.name}</strong>. É só aguardar na <strong>mesa {order.table_label}</strong>.
+              {showPix ? " Se preferir, já pode pagar o Pix abaixo." : ""}
+            </>
+          ) : showPix ? (
             <>
               Agora: <strong>1)</strong> envie o pedido pelo WhatsApp, <strong>2)</strong> pague o Pix e <strong>3)</strong> mande o comprovante.{" "}
               <strong>{store.name}</strong> vai conferir e confirmar.
@@ -462,7 +483,7 @@ function Done({ store, order }: { store: PublicStore; order: Order }) {
         </p>
       </div>
 
-      {hasWhats && (
+      {hasWhats && !order.table_label && (
         <a
           href={whatsappLink(store.whatsapp, message)}
           target="_blank"

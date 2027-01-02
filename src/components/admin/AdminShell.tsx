@@ -1,23 +1,6 @@
 "use client";
 
-import {
-  Bell,
-  BellOff,
-  Bike,
-  ClipboardList,
-  CreditCard,
-  Lock,
-  ExternalLink,
-  LayoutGrid,
-  LogOut,
-  Menu,
-  Palette,
-  Pizza,
-  QrCode,
-  Store,
-  UserCog,
-  X,
-} from "lucide-react";
+import { Armchair, Bell, BellOff, Bike, ClipboardList, CreditCard, ExternalLink, LayoutGrid, Lock, LogOut, Menu, Palette, Pizza, QrCode, Store, UserCog, X } from "lucide-react";
 import Link from "next/link";
 import { money } from "@/lib/format";
 import { usePathname } from "next/navigation";
@@ -41,6 +24,7 @@ const NAV = [
   { href: "/admin/aparencia", label: "Aparência", icon: Palette },
   { href: "/admin/loja", label: "Loja e horários", icon: Store },
   { href: "/admin/entrega", label: "Entrega e retirada", icon: Bike },
+  { href: "/admin/mesas", label: "Mesas e QR Code", icon: Armchair },
   { href: "/admin/pagamento", label: "Pagamento e Pix", icon: QrCode },
   { href: "/admin/assinatura", label: "Assinatura", icon: CreditCard },
   { href: "/admin/conta", label: "Minha conta", icon: UserCog },

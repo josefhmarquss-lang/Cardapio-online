@@ -76,6 +76,8 @@ export function storePatchSchema(storeId: number) {
       pix_qr_url: imageUrl(storeId),
       payment_instructions: text(600),
       sound_enabled: z.boolean(),
+      tables_enabled: z.boolean(),
+      tables_count: z.number().int().min(1).max(200),
     })
     .partial()
     .strict();
@@ -125,6 +127,7 @@ export const orderSchema = z.object({
   payment_method: z.enum(["pix", "cash", "card"]),
   change_for_cents: cents.nullable().optional(),
   notes: text(300).default(""),
+  table: z.string().trim().regex(/^\d{1,3}$/).optional(),
   items: z
     .array(
       z.object({

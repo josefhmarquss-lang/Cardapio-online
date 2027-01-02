@@ -56,6 +56,8 @@ export default async function StoreMenuPage(props: PageProps<"/[slug]">) {
       </div>
     );
   const menu = getPublicMenu(store.id);
+  const mesa = String((await props.searchParams).mesa ?? "");
+  const table = store.tables_enabled && /^\d{1,3}$/.test(mesa) && Number(mesa) >= 1 && Number(mesa) <= store.tables_count ? String(Number(mesa)) : undefined;
   return (
     <div style={storeThemeVars(store)}>
       <meta name="theme-color" content={store.primary_color} />
@@ -64,6 +66,7 @@ export default async function StoreMenuPage(props: PageProps<"/[slug]">) {
         store={toPublicStore(store)}
         menu={menu} initialOpen={isOpenNow(store.opening_hours, store.open_mode, store.timezone)}
         promo={publicPromo(store.id)}
+        table={table}
       />
     </div>
   );

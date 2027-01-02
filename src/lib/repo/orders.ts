@@ -21,6 +21,7 @@ export type NewOrderInput = {
   payment_method: PaymentMethod;
   change_for_cents?: number | null;
   notes: string;
+  table?: string;
   items: { product_id: number; quantity: number; option_ids: string[]; notes: string }[];
 };
 
@@ -33,7 +34,12 @@ export function createOrder(store: Store, input: NewOrderInput): Order {
   if (!isOpenNow(store.opening_hours, store.open_mode, store.timezone))
     throw new HttpError(409, "O estabelecimento está fechado no momento e não está recebendo pedidos.");
   if (input.fulfillment === "delivery" && !store.delivery_enabled) throw new HttpError(400, "Entrega indisponível.");
-  if (input.fulfillment === "pickup" && !store.pickup_enabled) throw new HttpError(400, "Retirada indisponível.");
+  const table = input.table ? String(Number(input.table)) : "";
+  if (table) {
+    if (!store.tables_enabled) throw new HttpError(400, "Pedido na mesa indisponível.");
+    if (Number(table) < 1 || Number(table) > store.tables_count) throw new HttpError(400, "Mesa inválida.");
+    input = { ...input, fulfillment: "pickup" };
+  } else if (input.fulfillment === "pickup" && !store.pickup_enabled) throw new HttpError(400, "Retirada indisponível.");
   const payOk = { pix: store.pay_pix, cash: store.pay_cash, card: store.pay_card }[input.payment_method];
   if (!payOk) throw new HttpError(400, "Forma de pagamento indisponível.");
   if (!input.items.length) throw new HttpError(400, "Seu carrinho está vazio.");
@@ -102,8 +108,8 @@ export function createOrder(store: Store, input: NewOrderInput): Order {
       .prepare(
         `INSERT INTO orders (store_id, number, public_token, customer_name, customer_phone, fulfillment,
            address_street, address_number, address_complement, address_neighborhood, address_reference,
-           payment_method, change_for_cents, notes, subtotal_cents, delivery_fee_cents, total_cents)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+           payment_method, change_for_cents, notes, table_label, subtotal_cents, delivery_fee_cents, total_cents)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       )
       .run(
         store.id,
@@ -120,6 +126,7 @@ export function createOrder(store: Store, input: NewOrderInput): Order {
         input.payment_method,
         changeFor,
         input.notes,
+        table,
         subtotal,
         fee,
         total,

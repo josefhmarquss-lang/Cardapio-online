@@ -20,12 +20,15 @@ export function MenuApp({
   initialOpen,
   preview = false,
   promo = null,
+  table,
 }: {
   store: PublicStore;
   menu: MenuCategory[];
   initialOpen: boolean;
   preview?: boolean;
   promo?: StorePromo | null;
+  /** Número da mesa quando o cliente abriu o cardápio pelo QR Code da mesa. */
+  table?: string;
 }) {
   const products = useMemo(() => new Map(menu.flatMap((c) => c.products).map((p) => [p.id, p])), [menu]);
   const [isOpen, setIsOpen] = useState(initialOpen);
@@ -193,6 +196,15 @@ export function MenuApp({
               <ChevronRight className="size-4 shrink-0 text-ink-soft" />
             </button>
           </div>
+
+          {table && (
+            <div className="mt-4 flex items-center gap-3 rounded-2xl bg-brand/10 px-4 py-3 text-sm ring-1 ring-brand/30">
+              <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-brand font-extrabold text-brand-fg">{table}</span>
+              <span>
+                Você está na <strong>mesa {table}</strong>. Escolha e envie o pedido: ele vai direto para a cozinha.
+              </span>
+            </div>
+          )}
 
           {!isOpen && (
             <div className="mt-4 flex items-center gap-3 rounded-2xl bg-stone-900 px-4 py-3 text-sm text-white">
@@ -375,6 +387,7 @@ export function MenuApp({
         closedMessage={closedMessage}
         setQty={setQty}
         clear={() => setLines([])}
+        table={table}
       />
       <StoreInfoSheet store={store} open={infoOpen} onClose={() => setInfoOpen(false)} />
     </div>

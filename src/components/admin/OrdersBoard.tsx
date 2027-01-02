@@ -1,6 +1,6 @@
 "use client";
 
-import { Bike, Check, ChefHat, ChevronDown, ClipboardList, Clock, MapPin, Phone, Printer, RefreshCw, Store as StoreIcon, X } from "lucide-react";
+import { Armchair, Bike, Check, ChefHat, ChevronDown, ClipboardList, Clock, MapPin, Phone, Printer, RefreshCw, Store as StoreIcon, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { formatDateTime, formatPhone, formatTime, money, PAYMENT_LABEL, statusLabel, whatsappNumber } from "@/lib/format";
@@ -24,7 +24,7 @@ const STATUS_STYLE: Record<OrderStatus, string> = {
 const NEXT: Partial<Record<OrderStatus, { to: OrderStatus; label: (o: Order) => string; icon: React.ElementType }>> = {
   new: { to: "received", label: () => "Confirmar recebimento", icon: Check },
   received: { to: "preparing", label: () => "Iniciar preparo", icon: ChefHat },
-  preparing: { to: "out_for_delivery", label: (o) => (o.fulfillment === "pickup" ? "Pronto para retirada" : "Saiu para entrega"), icon: Bike },
+  preparing: { to: "out_for_delivery", label: (o) => (o.table_label ? "Levar à mesa" : o.fulfillment === "pickup" ? "Pronto para retirada" : "Saiu para entrega"), icon: Bike },
   out_for_delivery: { to: "completed", label: () => "Concluir pedido", icon: Check },
 };
 
@@ -172,13 +172,14 @@ function OrderCard({ o, tz, busy, onStatus, storeName }: { o: Order; tz: string;
       <article className="card overflow-hidden">
         <button type="button" onClick={() => setOpen(true)} className="flex w-full items-center gap-3 px-4 py-3 text-left hover:bg-stone-50" aria-expanded={false}>
           <span className="text-lg font-extrabold tabular-nums">#{o.number}</span>
+          {o.table_label && <span className="shrink-0 rounded-lg bg-violet-600 px-2 py-1 text-xs font-extrabold text-white">MESA {o.table_label}</span>}
           <span className="min-w-0 flex-1">
             <span className="block truncate font-semibold text-stone-900">{o.customer_name}</span>
             <span className="block truncate text-xs text-stone-500">
-              {formatTime(o.created_at, tz)} · {count} {count === 1 ? "item" : "itens"} · {o.fulfillment === "delivery" ? "Entrega" : "Retirada"} · {money(o.total_cents)}
+              {formatTime(o.created_at, tz)} · {count} {count === 1 ? "item" : "itens"} · {o.table_label ? `Mesa ${o.table_label}` : o.fulfillment === "delivery" ? "Entrega" : "Retirada"} · {money(o.total_cents)}
             </span>
           </span>
-          <span className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-bold ring-1 ${STATUS_STYLE[o.status]}`}>{statusLabel(o.status, o.fulfillment)}</span>
+          <span className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-bold ring-1 ${STATUS_STYLE[o.status]}`}>{(o.table_label && o.status === "out_for_delivery" ? "Na mesa" : statusLabel(o.status, o.fulfillment))}</span>
           <ChevronDown className="size-5 shrink-0 text-stone-400" />
         </button>
         {next && (
@@ -205,7 +206,7 @@ function OrderCard({ o, tz, busy, onStatus, storeName }: { o: Order; tz: string;
           </p>
         </div>
         <div className="flex items-center gap-1">
-          <span className={`rounded-full px-2.5 py-1 text-xs font-bold ring-1 ${STATUS_STYLE[o.status]}`}>{statusLabel(o.status, o.fulfillment)}</span>
+          <span className={`rounded-full px-2.5 py-1 text-xs font-bold ring-1 ${STATUS_STYLE[o.status]}`}>{(o.table_label && o.status === "out_for_delivery" ? "Na mesa" : statusLabel(o.status, o.fulfillment))}</span>
           <button type="button" className="btn-ghost p-1.5" onClick={() => setOpen(false)} title="Minimizar" aria-expanded={true}>
             <ChevronDown className="size-5 rotate-180 text-stone-400" />
           </button>
@@ -229,11 +230,11 @@ function OrderCard({ o, tz, busy, onStatus, storeName }: { o: Order; tz: string;
           </div>
           <span
             className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-bold ${
-              o.fulfillment === "delivery" ? "bg-sky-50 text-sky-800" : "bg-amber-50 text-amber-800"
+              o.table_label ? "bg-violet-600 text-white" : o.fulfillment === "delivery" ? "bg-sky-50 text-sky-800" : "bg-amber-50 text-amber-800"
             }`}
           >
-            {o.fulfillment === "delivery" ? <Bike className="size-3.5" /> : <StoreIcon className="size-3.5" />}
-            {o.fulfillment === "delivery" ? "Entrega" : "Retirada"}
+            {o.table_label ? <Armchair className="size-3.5" /> : o.fulfillment === "delivery" ? <Bike className="size-3.5" /> : <StoreIcon className="size-3.5" />}
+            {o.table_label ? `Mesa ${o.table_label}` : o.fulfillment === "delivery" ? "Entrega" : "Retirada"}
           </span>
         </div>
 
@@ -344,7 +345,9 @@ function printOrder(o: Order, tz: string, storeName: string) {
   const addr =
     o.fulfillment === "delivery"
       ? `<p><b>ENTREGA</b><br>${esc(o.address_street)}, ${esc(o.address_number)} ${esc(o.address_complement)}<br>${esc(o.address_neighborhood)}${o.address_reference ? `<br>Ref.: ${esc(o.address_reference)}` : ""}</p>`
-      : `<p><b>RETIRADA NO LOCAL</b></p>`;
+      : o.table_label
+        ? `<p><b>MESA ${esc(o.table_label)}</b></p>`
+        : `<p><b>RETIRADA NO LOCAL</b></p>`;
   const html = `<!doctype html><html><head><meta charset="utf-8"><title>Pedido #${o.number}</title><style>
     body{font:13px/1.35 monospace;width:280px;margin:0 auto;padding:8px}h1{font-size:18px;margin:4px 0}
     .it{display:flex;justify-content:space-between;margin-top:6px}.op{padding-left:10px}hr{border:0;border-top:1px dashed #000}

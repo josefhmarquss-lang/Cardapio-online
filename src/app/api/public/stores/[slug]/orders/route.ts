@@ -18,7 +18,7 @@ export const POST = route(async (req, ctx: RouteContext<"/api/public/stores/[slu
   // avisa o celular do lojista (sem esperar: não atrasa o pedido do cliente)
   void notifyStore(store.id, {
     title: `🔔 Novo pedido #${order.number}`,
-    body: `${order.customer_name} · ${money(order.total_cents)} · ${order.fulfillment === "delivery" ? "Entrega" : "Retirada"}`,
+    body: `${order.customer_name} · ${money(order.total_cents)} · ${order.table_label ? `Mesa ${order.table_label}` : order.fulfillment === "delivery" ? "Entrega" : "Retirada"}`,
     url: "/admin",
     tag: `pedido-${order.id}`,
   });

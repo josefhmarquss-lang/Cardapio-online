@@ -64,6 +64,8 @@ export type Store = {
   pix_qr_url: string | null;
   payment_instructions: string;
   sound_enabled: boolean;
+  tables_enabled: boolean;
+  tables_count: number;
   is_active: boolean;
   created_at: string;
   updated_at: string;
@@ -123,6 +125,8 @@ export type Order = {
   payment_method: PaymentMethod;
   change_for_cents: number | null;
   notes: string;
+  /** Número da mesa (pedido feito pelo QR Code da mesa); vazio nos demais. */
+  table_label: string;
   subtotal_cents: number;
   delivery_fee_cents: number;
   total_cents: number;

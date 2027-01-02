@@ -30,6 +30,9 @@ function migrate(db: Database.Database) {
   if (!has("store_billing", "promo_left")) db.exec("ALTER TABLE store_billing ADD COLUMN promo_left INTEGER NOT NULL DEFAULT 0");
   if (!has("store_billing", "payment_link_id")) db.exec("ALTER TABLE store_billing ADD COLUMN payment_link_id TEXT");
   if (!has("store_billing", "payment_link_url")) db.exec("ALTER TABLE store_billing ADD COLUMN payment_link_url TEXT");
+  if (!has("stores", "tables_enabled")) db.exec("ALTER TABLE stores ADD COLUMN tables_enabled INTEGER NOT NULL DEFAULT 0");
+  if (!has("stores", "tables_count")) db.exec("ALTER TABLE stores ADD COLUMN tables_count INTEGER NOT NULL DEFAULT 10");
+  if (!has("orders", "table_label")) db.exec("ALTER TABLE orders ADD COLUMN table_label TEXT NOT NULL DEFAULT ''");
   if (!has("store_billing", "payment_link_key")) db.exec("ALTER TABLE store_billing ADD COLUMN payment_link_key TEXT");
   db.exec(`CREATE TABLE IF NOT EXISTS mp_payments (
     payment_id TEXT PRIMARY KEY,

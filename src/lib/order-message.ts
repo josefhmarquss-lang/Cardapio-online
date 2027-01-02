@@ -5,6 +5,7 @@ import type { Order } from "./types";
 export function buildWhatsappMessage(storeName: string, order: Order, trackUrl?: string): string {
   const L: string[] = [];
   L.push(`*Novo pedido #${order.number} — ${storeName}*`);
+  if (order.table_label) L.push(`*MESA ${order.table_label}*`);
   L.push("");
   for (const it of order.items) {
     L.push(`*${it.quantity}x ${it.name}* — ${money(it.total_cents)}`);
@@ -26,6 +27,8 @@ export function buildWhatsappMessage(storeName: string, order: Order, trackUrl?:
     L.push(`*Entrega em:* ${order.address_street}, ${order.address_number}${order.address_complement ? ` — ${order.address_complement}` : ""}`);
     L.push(`*Bairro:* ${order.address_neighborhood}`);
     if (order.address_reference) L.push(`*Referência:* ${order.address_reference}`);
+  } else if (order.table_label) {
+    L.push(`*Pedido na mesa ${order.table_label}*`);
   } else {
     L.push(`*Retirada no local*`);
   }

@@ -9,6 +9,7 @@ const BOOL_FIELDS = [
   "pay_cash",
   "pay_card",
   "sound_enabled",
+  "tables_enabled",
   "is_active",
 ] as const;
 const JSON_FIELDS = ["opening_hours", "delivery_zones"] as const;
@@ -79,6 +80,8 @@ export const EDITABLE_STORE_FIELDS = [
   "pix_qr_url",
   "payment_instructions",
   "sound_enabled",
+  "tables_enabled",
+  "tables_count",
 ] as const;
 
 export type StorePatch = Partial<Pick<Store, (typeof EDITABLE_STORE_FIELDS)[number]>>;
