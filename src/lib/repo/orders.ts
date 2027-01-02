@@ -29,9 +29,10 @@ export type NewOrderInput = {
  * Cria um pedido recalculando TODOS os valores a partir do banco — preços,
  * adicionais e taxa enviados pelo navegador nunca são confiáveis.
  */
-export function createOrder(store: Store, input: NewOrderInput): Order {
+export function createOrder(store: Store, input: NewOrderInput, opts: { staff?: boolean } = {}): Order {
   if (!store.is_active) throw new HttpError(404, "Estabelecimento não encontrado.");
-  if (!isOpenNow(store.opening_hours, store.open_mode, store.timezone))
+  // o garçom lança pedidos no salão mesmo fora do horário do cardápio online
+  if (!opts.staff && !isOpenNow(store.opening_hours, store.open_mode, store.timezone))
     throw new HttpError(409, "O estabelecimento está fechado no momento e não está recebendo pedidos.");
   if (input.fulfillment === "delivery" && !store.delivery_enabled) throw new HttpError(400, "Entrega indisponível.");
   const table = input.table ? String(Number(input.table)) : "";
@@ -233,4 +234,29 @@ export function orderStats(storeId: number, sinceIso: string) {
          FROM orders WHERE store_id = ? AND created_at >= ?`,
     )
     .get(storeId, sinceIso) as { count: number; revenue: number; open: number | null };
+}
+
+export type TableState = { table: string; orders: Order[]; total_cents: number; opened_at: string | null };
+
+/** Mesas com a conta em aberto: pedidos da mesa que ainda não foram concluídos nem cancelados. */
+export function tableStates(store: Store): TableState[] {
+  const rows = db()
+    .prepare("SELECT * FROM orders WHERE store_id = ? AND table_label <> '' AND status NOT IN ('completed','cancelled') ORDER BY id")
+    .all(store.id) as Row[];
+  const open = hydrate(rows);
+  return Array.from({ length: store.tables_count }, (_, i) => {
+    const table = String(i + 1);
+    const orders = open.filter((o) => o.table_label === table);
+    return { table, orders, total_cents: orders.reduce((s, o) => s + o.total_cents, 0), opened_at: orders[0]?.created_at ?? null };
+  });
+}
+
+/** Fecha a conta da mesa: conclui todos os pedidos em aberto dela. */
+export function closeTable(storeId: number, table: string): number {
+  return db()
+    .prepare(
+      `UPDATE orders SET status = 'completed', seen = 1, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ','now')
+        WHERE store_id = ? AND table_label = ? AND status NOT IN ('completed','cancelled')`,
+    )
+    .run(storeId, table).changes;
 }

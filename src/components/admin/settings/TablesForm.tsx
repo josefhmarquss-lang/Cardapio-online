@@ -106,6 +106,15 @@ export function TablesForm({ store }: { store: Store }) {
           </Section>
         )}
         {v.tables_enabled && !saved && <p className="text-sm text-stone-500">Salve para gerar os QR Codes.</p>}
+        {saved && (
+          <a href="/admin/garcom" className="card flex items-center justify-between p-5 hover:ring-stone-300">
+            <span>
+              <span className="block font-bold">App do garçom</span>
+              <span className="text-sm text-stone-500">Lance pedidos nas mesas pelo celular e feche a conta.</span>
+            </span>
+            <span className="btn-outline">Abrir</span>
+          </a>
+        )}
       </div>
       <SaveBar dirty={f.dirty} saving={f.saving} onSave={() => f.save()} onReset={f.reset} />
     </div>
