@@ -89,7 +89,13 @@ export function SignupForm({ initialPlan, initialCycle = "monthly", trialDays, f
   const selected = PLANS[plan];
 
   return (
-    <form onSubmit={submit} className="mt-8">
+    <form onSubmit={submit}>
+      {step === 1 && (
+        <div className="mb-8">
+          <h1 className="text-3xl font-extrabold tracking-tight">Faça o pré-cadastro da sua loja</h1>
+          <p className="mt-2 font-semibold text-stone-900">Nenhum valor será cobrado agora.</p>
+        </div>
+      )}
       <Steps step={step} />
       {step === 1 && (
         <div className="max-w-2xl space-y-6">
